@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#F7F4EF">
+<title>🐾 Lar Casal Pet — Ficha do Pet</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg: #F7F4EF; --warm: #FFFFFF; --text: #3D2618; --text-l: #7A6052;
+  --terra: #D36F44; --terra-ll: #F5E4DC; --border: #E6DFD5; --gray: #7A7A7A;
+  --shad: rgba(61,38,24,0.06); --danger: #C0392B;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:60px;touch-action:manipulation;-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=time],input[type=number],textarea,select,button{font-family:inherit;-webkit-appearance:none;appearance:none;border-radius:0;touch-action:manipulation;}
+input[type=radio],input[type=checkbox]{-webkit-appearance:auto;appearance:auto;cursor:pointer;touch-action:manipulation}
+
+/* OVERLAY DE CARREGAMENTO SIMPLIFICADO */
+.loading-overlay{position:fixed;inset:0;background:rgba(247,244,239,0.95);backdrop-filter:blur(5px);z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;}
+.loading-overlay.show{display:flex;}
+.loader-ring{display:inline-block;width:60px;height:60px;margin-bottom:20px;position:relative;}
+.loader-ring:after{content:" ";display:block;width:46px;height:46px;margin:7px;border-radius:50%;border:5px solid var(--terra);border-color:var(--terra) transparent var(--terra) transparent;animation:ring 1.2s linear infinite;}
+@keyframes ring{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+.loading-text{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--text);font-weight:700;}
+.loading-sub{font-size:0.9rem;color:var(--gray);margin-top:10px;}
+
+.topbar{background:var(--warm);padding:0 20px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.05);padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:56px}
+.topbar-logo{font-family:'Cormorant Garamond',serif;color:var(--text);font-size:1.3rem;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.topbar-logo span{color:var(--terra);font-size:.7rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;font-family:'DM Sans',sans-serif;display:none}
+@media(min-width:420px){.topbar-logo span{display:inline}}
+.progress-wrap{height:3px;background:var(--bg);position:absolute;bottom:-1px;left:0;right:0}
+.progress-fill{height:100%;background:var(--terra);transition:width .4s ease;width:0%}
+
+.hero{background:var(--warm);color:var(--text);padding:34px 20px 28px;text-align:center;position:relative;border-bottom:1px solid var(--border)}
+.hero-paw{font-size:2.4rem;margin-bottom:10px}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:700;letter-spacing:1px;line-height:1.1;color:var(--text)}
+.hero-tag{color:var(--terra);font-size:.75rem;letter-spacing:3px;text-transform:uppercase;margin-top:6px;font-weight:600}
+.hero-desc{font-size:.9rem;color:var(--gray);margin-top:14px;line-height:1.6;max-width:400px;margin-left:auto;margin-right:auto}
+.pw{max-width:680px;margin:0 auto;padding:0 16px}
+
+.steps{display:flex;gap:0;margin:24px auto 20px;padding:0 16px;max-width:680px}
+.step{flex:1;text-align:center;position:relative}
+.step:not(:last-child)::after{content:'';position:absolute;top:13px;left:50%;right:-50%;height:2px;background:var(--border);z-index:1}
+.step.done::after{background:var(--terra)}
+.step-dot{width:28px;height:28px;border-radius:50%;background:var(--warm);color:var(--gray);font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;position:relative;z-index:2;transition:all .3s;border:2px solid var(--border)}
+.step.active .step-dot{background:var(--terra);color:#fff;border-color:var(--terra);box-shadow:0 0 0 3px var(--terra-ll)}
+.step.done .step-dot{background:var(--terra);color:#fff;border-color:var(--terra)}
+.step-lbl{font-size:.62rem;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;font-weight:600;transition:color .3s}
+.step.active .step-lbl{color:var(--terra)}
+.step.done .step-lbl{color:var(--terra)}
+
+.sec{background:var(--warm);border:1px solid var(--border);border-radius:16px;padding:24px 20px;margin-bottom:16px;box-shadow:0 4px 15px var(--shad);display:none}
+.sec.visible{display:block;animation:fadeIn 0.3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.sec-hd{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.sec-icon{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;background:var(--terra-ll);color:var(--terra)}
+.sec-title{font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:700;color:var(--text);line-height:1.1}
+.sec-sub{font-size:.8rem;color:var(--gray);margin-top:2px}
+
+.g{display:grid;gap:14px}
+.c2{grid-template-columns:1fr 1fr}
+.c3{grid-template-columns:1fr 1fr 1fr}
+.s2{grid-column:span 2}
+
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:.7rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-l)}
+.f input,.f textarea,.f select{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;width:100%;min-height:48px;}
+.f input:focus,.f textarea:focus,.f select:focus{border-color:var(--terra);box-shadow:0 0 0 3px var(--terra-ll);background:var(--warm)}
+.f input.error{border-color:var(--danger)!important;animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.f input:disabled,.f textarea:disabled{background:#F0ECE6;color:#AAA;cursor:not-allowed;border-style:dashed}
+.f textarea{resize:vertical;min-height:80px;line-height:1.55}
+.f select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%23D36F44' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer;}
+.req{color:var(--terra);margin-left:2px;font-weight:bold}
+
+.input-group { display: flex; gap: 8px; }
+.input-group input { flex: 1; }
+.input-group select { width: 90px; flex-shrink: 0; padding-left: 8px; padding-right: 24px; }
+
+.rg{display:grid;gap:10px;margin-top:6px}
+.rg.cols2{grid-template-columns:1fr 1fr}
+.rg.cols3{grid-template-columns:1fr 1fr 1fr}
+.ro{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);transition:all .2s;font-size:.9rem;user-select:none;min-height:48px;}
+.ro:hover{border-color:var(--terra-ll);background:var(--terra-ll)}
+.ro.sel{border-color:var(--terra);background:var(--terra-ll);font-weight:500;color:var(--text)}
+.ro input[type=radio]{accent-color:var(--terra);width:18px;height:18px;flex-shrink:0;margin:0;cursor:pointer}
+.ro span{flex:1;pointer-events:none}
+
+.tgl-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.tgl{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:.85rem;color:var(--gray);font-weight:500;min-height:32px}
+.tgl input{display:none}
+.pill{width:44px;height:24px;border-radius:12px;background:#CCC5BA;position:relative;transition:background .2s;flex-shrink:0}
+.pill::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tgl input:checked+.pill{background:var(--terra)}
+.tgl input:checked+.pill::after{transform:translateX(20px)}
+.lo{display:inline}.lon{display:none}
+.tgl input:checked~.lo{display:none}.tgl input:checked~.lon{display:inline}
+
+.period-lbl{font-size:.7rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-l);display:block;margin-bottom:8px}
+.period-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.pc{border:2px solid var(--border);border-radius:12px;padding:12px 6px;cursor:pointer;text-align:center;transition:all .2s;background:var(--bg);user-select:none;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.pc:hover{border-color:var(--terra);background:var(--terra-ll)}
+.pc.sel{border-color:var(--terra);background:var(--terra-ll);box-shadow:0 0 0 3px var(--terra-ll)}
+.pc .pci{font-size:1.4rem;margin-bottom:4px;line-height:1}
+.pc .pcl{font-size:.7rem;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.5px}
+.pc .pcr{font-size:.65rem;color:var(--gray);margin-top:2px}
+
+.serv-grid { display: grid; gap: 15px; margin-top: 10px; }
+.serv-card { background: var(--warm); border: 2px solid var(--border); border-radius: 16px; padding: 24px 18px; cursor: pointer; text-align: center; transition: all .2s; box-shadow: 0 4px 10px var(--shad); }
+.serv-card:hover { border-color: var(--terra); transform: translateY(-2px); box-shadow: 0 8px 20px var(--shad); }
+.serv-card.sel { border-color: var(--terra); background: var(--terra-ll); box-shadow: 0 0 0 3px var(--terra-ll); }
+.serv-icon { font-size: 2.8rem; margin-bottom: 12px; display: block; }
+.serv-title { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.serv-desc { font-size: .85rem; color: var(--gray); line-height: 1.4; }
+
+.pet-block { border: 2px dashed var(--terra-ll); border-radius: 12px; padding: 20px; margin-bottom: 24px; position: relative; background: var(--warm); }
+.pet-block-title { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; color: var(--terra); margin-bottom: 16px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+.btn-remove-pet { background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.75rem; cursor: pointer; font-weight: 700; transition: all .2s; }
+.btn-remove-pet:hover { background: #dc2626; color: #fff; }
+.btn-add-pet { display: flex; width: 100%; justify-content: center; align-items: center; gap: 8px; padding: 16px; background: var(--terra-ll); color: var(--terra); border: 2px dashed var(--terra); border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px; transition: all .2s; }
+.btn-add-pet:hover { background: var(--terra); color: #fff; border-style: solid; }
+
+.nav-area{max-width:680px;margin:20px auto 0;padding:0 16px;display:flex;gap:12px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.btn{padding:14px 24px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;border:none;letter-spacing:.3px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;}
+.btn-next{background:var(--terra);color:#fff;flex:1;box-shadow:0 4px 15px rgba(211,111,68,.3)}
+.btn-next:hover{background:#C05C30}
+.btn-next:active{transform:scale(.98)}
+.btn-next:disabled{background:#CCC;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-back{background:var(--warm);color:var(--text);border:2px solid var(--border);padding:14px 20px;border-radius:12px;flex:0 0 auto}
+.btn-back:hover{border-color:var(--text);background:var(--bg)}
+.btn-send{background:var(--terra);color:#fff;flex:1;font-size:1.05rem;box-shadow:0 4px 18px rgba(211,111,68,.4)}
+.btn-send:hover{background:#C05C30}
+.btn-send:active{transform:scale(.98)}
+.btn-send:disabled{background:#CCC;cursor:not-allowed;transform:none;box-shadow:none}
+
+.success-screen{display:none;text-align:center;padding:60px 24px;max-width:500px;margin:0 auto}
+.success-screen.show{display:block}
+.s-icon{font-size:4.5rem;margin-bottom:16px;animation:pop .4s ease}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.success-screen h2{font-family:'Cormorant Garamond',serif;font-size:2.2rem;color:var(--text);margin-bottom:12px}
+.success-screen p{color:var(--gray);font-size:.95rem;line-height:1.6}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--danger);color:#fff;padding:12px 24px;border-radius:30px;font-size:.85rem;font-weight:600;transition:transform .3s,opacity .3s;opacity:0;z-index:9999;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,0.2);}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+@media(max-width:480px){
+  .c2,.c3{grid-template-columns:1fr}.s2{grid-column:span 1}
+  .rg.cols2,.rg.cols3{grid-template-columns:1fr}
+  .hero h1{font-size:2rem}
+  .hero{padding:24px 16px}
+  .sec{padding:20px 16px}
+  .period-grid{gap:6px}
+  .pc{padding:10px 4px}
+  .pc .pci{font-size:1.2rem}
+  .pc .pcl{font-size:.65rem}
+}
+.time-refeicao.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY SIMPLIFICADO -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loader-ring"></div>
+    <div class="loading-text">Enviando sua ficha...</div>
+    <div class="loading-sub">Por favor, aguarde um instante.</div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-logo">🐾 Lar Casal Pet <span>Sistema</span></div>
+    <div style="font-size:.75rem;color:var(--gray);font-weight:600;letter-spacing:.5px" id="stepCounter">Passo 1 de 4</div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<div class="hero">
+  <div class="hero-paw">🐾</div>
+  <h1>Lar Casal Pet</h1>
+  <div class="hero-tag">Hospedagem, Creche e Petsitter</div>
+  <p class="hero-desc">Preencha as informações abaixo para garantirmos todo o carinho e cuidado que seu pet merece 💛</p>
+</div>
+
+<div class="steps" id="stepBar">
+  <div class="step active" id="st0"><div class="step-dot">1</div><div class="step-lbl">Serviço</div></div>
+  <div class="step" id="st1"><div class="step-dot">2</div><div class="step-lbl">Pet & Rotina</div></div>
+  <div class="step" id="st2"><div class="step-dot">3</div><div class="step-lbl">Alimentação & Saúde</div></div>
+  <div class="step" id="st3"><div class="step-dot">4</div><div class="step-lbl">Finalizar</div></div>
+</div>
+
+<div id="formArea">
+<div class="pw">
+
+<!-- ETAPA 0: SERVIÇO -->
+<div class="sec visible" id="step0">
+  <div class="sec-hd"><div class="sec-icon">✨</div><div><div class="sec-title">Qual serviço você precisa?</div><div class="sec-sub">Selecione para personalizar o formulário</div></div></div>
+  <div class="serv-grid" id="servicoSelection">
+    <div class="serv-card" onclick="selectService('creche', this)"><span class="serv-icon">🎾</span><div class="serv-title">Creche</div><div class="serv-desc">Cuidado durante o dia, com volta para casa no mesmo dia.</div></div>
+    <div class="serv-card" onclick="selectService('hospedagem', this)"><span class="serv-icon">🏡</span><div class="serv-title">Hospedagem</div><div class="serv-desc">O pet dorme e passa os dias conosco.</div></div>
+    <div class="serv-card" onclick="selectService('petsitter', this)"><span class="serv-icon">🐕</span><div class="serv-title">Petsitter</div><div class="serv-desc">Vamos até a sua casa cuidar do pet na rotina dele.</div></div>
+  </div>
+</div>
+
+<!-- ETAPA 1: DADOS DOS PETS E ROTINA -->
+<div class="sec" id="step1">
+  <div class="sec-hd"><div class="sec-icon">🐶</div><div><div class="sec-title">Dados dos Pets</div><div class="sec-sub">Informações básicas e comportamento</div></div></div>
+  <div id="step1_pets_container"></div>
+  <button type="button" class="btn-add-pet" onclick="addNewPet()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    Adicionar Outro Pet
+  </button>
+</div>
+
+<!-- ETAPA 2: ALIMENTAÇÃO E SAÚDE -->
+<div class="sec" id="step2">
+  <div class="sec-hd"><div class="sec-icon">🍽️</div><div><div class="sec-title">Alimentação & Saúde</div><div class="sec-sub">Rotina de comida e restrições</div></div></div>
+  <div id="step2_pets_container"></div>
+</div>
+
+<!-- ETAPA 3: TUTOR E DETALHES DO SERVIÇO -->
+<div class="sec" id="step3">
+  <div class="sec-hd"><div class="sec-icon">👤</div><div><div class="sec-title">Seus Dados e Detalhes</div><div class="sec-sub" id="step3Sub">Informações de contato e do serviço</div></div></div>
+
+  <div class="g c2" style="margin-bottom:20px">
+    <div class="f s2"><label>Seu Nome Completo <span class="req">*</span></label><input type="text" id="ownerNome" placeholder="Seu nome" oninput="updateProgress(); saveFormToLocal();" autocomplete="name"></div>
+    <div class="f"><label>WhatsApp <span class="req">*</span></label><input type="tel" id="ownerTel" placeholder="(xx) 9xxxx-xxxx" oninput="formatPhone(this); updateProgress(); saveFormToLocal();" autocomplete="tel" maxlength="15"></div>
+    <div class="f"><label>E-mail</label><input type="email" id="ownerEmail" placeholder="seu@email.com" oninput="saveFormToLocal();" autocomplete="email" inputmode="email" autocapitalize="off"></div>
+    <div class="f s2"><label>Endereço do Tutor</label><input type="text" id="ownerEnd" placeholder="Rua, nº, bairro, cidade" oninput="saveFormToLocal();" autocomplete="street-address"></div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+  <div class="sec-hd" style="margin-top:0;border:none;padding:0 0 14px"><div class="sec-icon">🚨</div><div><div class="sec-title">Contato de Emergência</div></div></div>
+  
+  <div class="g c2">
+    <div class="f s2"><label>Nome <span class="req">*</span></label><input type="text" id="emergNome" placeholder="Nome de quem contatar" oninput="updateProgress(); saveFormToLocal();" autocomplete="off"></div>
+    <div class="f"><label>Relação</label><input type="text" id="emergRel" placeholder="Ex: cônjuge, familiar" oninput="saveFormToLocal();" autocomplete="off"></div>
+    <div class="f"><label>Telefone <span class="req">*</span></label><input type="tel" id="emergTel" placeholder="(xx) 9xxxx-xxxx" oninput="formatPhone(this); updateProgress(); saveFormToLocal();" autocomplete="off" maxlength="15"></div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+  
+  <div class="sec-hd" style="margin-top:0;border:none;padding:0 0 14px"><div class="sec-icon" id="step3Icon">📅</div><div><div class="sec-title" id="step3Title">Datas</div></div></div>
+  
+  <!-- Detalhes dinâmicos do serviço -->
+  <div id="detail_creche" style="display:none">
+    <div class="g c2" style="margin-bottom:14px">
+      <div class="f s2"><label>Dia da Creche <span class="req">*</span></label><input type="date" id="crec_data" oninput="updateProgress(); saveFormToLocal();"></div>
+      <div class="f"><label>Horário de Entrada <span class="req">*</span></label><input type="time" id="crec_horaEntrada" oninput="saveFormToLocal();"></div>
+      <div class="f"><label>Horário de Saída <span class="req">*</span></label><input type="time" id="crec_horaSaida" oninput="saveFormToLocal();"></div>
+    </div>
+    <div class="f" style="margin-bottom:16px">
+      <label>O pet almoça/janta na creche? <span class="req">*</span></label>
+      <div class="rg cols2" id="rg_crec_alim">
+        <label class="ro"><input type="radio" name="crec_alim" value="Sim, sirvam a refeição" onchange="markRo(this,'crec_alim'); saveFormToLocal();"><span>Sim, sirvam a refeição</span></label>
+        <label class="ro"><input type="radio" name="crec_alim" value="Não, virá alimentado" onchange="markRo(this,'crec_alim'); saveFormToLocal();"><span>Não, virá alimentado</span></label>
+      </div>
+    </div>
+    <div class="f" style="margin-bottom:16px">
+      <label>Como ele se dá com outros cães?</label>
+      <div class="rg cols2" id="rg_crec_outros">
+        <label class="ro"><input type="radio" name="crec_outros" value="Muito bem, brinca com todos" onchange="markRo(this,'crec_outros'); saveFormToLocal();"><span>Muito bem</span></label>
+        <label class="ro"><input type="radio" name="crec_outros" value="Ignora ou é tímido" onchange="markRo(this,'crec_outros'); saveFormToLocal();"><span>Tímido/Ignora</span></label>
+        <label class="ro"><input type="radio" name="crec_outros" value="Pode ser reativo/bravo" onchange="markRo(this,'crec_outros'); saveFormToLocal();"><span>Reativo</span></label>
+        <label class="ro"><input type="radio" name="crec_outros" value="Nunca teve contato" onchange="markRo(this,'crec_outros'); saveFormToLocal();"><span>Nunca teve contato</span></label>
+      </div>
+    </div>
+    <div class="f">
+      <label>Nível de energia durante o dia</label>
+      <div class="rg cols2" id="rg_crec_energia">
+        <label class="ro"><input type="radio" name="crec_energia" value="Muito agitado, precisa gastar energia" onchange="markRo(this,'crec_energia'); saveFormToLocal();"><span>Muito agitado</span></label>
+        <label class="ro"><input type="radio" name="crec_energia" value="Brincalhão mas calmo" onchange="markRo(this,'crec_energia'); saveFormToLocal();"><span>Equilibrado</span></label>
+        <label class="ro"><input type="radio" name="crec_energia" value="Muito calmo, dorme bastante" onchange="markRo(this,'crec_energia'); saveFormToLocal();"><span>Muito calmo</span></label>
+      </div>
+    </div>
+  </div>
+
+  <div id="detail_hospedagem" style="display:none">
+    <span class="period-lbl">📥 Chegada</span>
+    <div class="g c2" style="margin-bottom:10px">
+      <div class="f"><label>Data de entrada <span class="req">*</span></label><input type="date" id="hosp_entrada" oninput="updateProgress(); saveFormToLocal();"></div>
+      <div class="f"><label>Horário</label><input type="time" id="hosp_horaEntrada" oninput="saveFormToLocal();"></div>
+    </div>
+    <div class="period-grid" id="periodEntrada">
+      <div class="pc" onclick="selPeriod('entrada','manha',this)"><div class="pci">🌅</div><div class="pcl">Manhã</div><div class="pcr">até 12h</div></div>
+      <div class="pc" onclick="selPeriod('entrada','tarde',this)"><div class="pci">☀️</div><div class="pcl">Tarde</div><div class="pcr">12h-18h</div></div>
+      <div class="pc" onclick="selPeriod('entrada','noite',this)"><div class="pci">🌙</div><div class="pcl">Noite</div><div class="pcr">após 18h</div></div>
+    </div>
+
+    <span class="period-lbl" style="margin-top:10px;display:block">📤 Saída</span>
+    <div class="g c2" style="margin-bottom:10px">
+      <div class="f"><label>Data de saída <span class="req">*</span></label><input type="date" id="hosp_saida" oninput="updateProgress(); saveFormToLocal();"></div>
+      <div class="f"><label>Horário</label><input type="time" id="hosp_horaSaida" oninput="saveFormToLocal();"></div>
+    </div>
+    <div class="period-grid" id="periodSaida">
+      <div class="pc" onclick="selPeriod('saida','manha',this)"><div class="pci">🌅</div><div class="pcl">Manhã</div><div class="pcr">até 12h</div></div>
+      <div class="pc" onclick="selPeriod('saida','tarde',this)"><div class="pci">☀️</div><div class="pcl">Tarde</div><div class="pcr">12h-18h</div></div>
+      <div class="pc" onclick="selPeriod('saida','noite',this)"><div class="pci">🌙</div><div class="pcl">Noite</div><div class="pcr">após 18h</div></div>
+    </div>
+
+    <div class="f" style="margin-top:16px;margin-bottom:16px">
+      <label>🛏️ O pet fica na cama? <span class="req">*</span></label>
+      <div class="rg cols2" id="rg_hosp_cama">
+        <label class="ro"><input type="radio" name="hosp_cama" value="Sim, pode subir" onchange="markRo(this,'hosp_cama'); saveFormToLocal();"><span>Sim, pode subir</span></label>
+        <label class="ro"><input type="radio" name="hosp_cama" value="Não, no chão" onchange="markRo(this,'hosp_cama'); saveFormToLocal();"><span>No chão</span></label>
+        <label class="ro"><input type="radio" name="hosp_cama" value="Só com cobertura" onchange="markRo(this,'hosp_cama'); saveFormToLocal();"><span>Só com cobertura</span></label>
+        <label class="ro"><input type="radio" name="hosp_cama" value="Tem caminha própria" onchange="markRo(this,'hosp_cama'); saveFormToLocal();"><span>Tem caminha</span></label>
+      </div>
+    </div>
+
+    <div class="f">
+      <label>😢 Chora ou late muito se ficar sozinho?</label>
+      <div class="rg cols2" id="rg_hosp_sozinho">
+        <label class="ro"><input type="radio" name="hosp_sozinho" value="Não, fica tranquilo" onchange="markRo(this,'hosp_sozinho'); saveFormToLocal();"><span>Fica tranquilo</span></label>
+        <label class="ro"><input type="radio" name="hosp_sozinho" value="Chora um pouco no início" onchange="markRo(this,'hosp_sozinho'); saveFormToLocal();"><span>Chora no início</span></label>
+        <label class="ro"><input type="radio" name="hosp_sozinho" value="Sim, fica muito agitado" onchange="markRo(this,'hosp_sozinho'); saveFormToLocal();"><span>Muito agitado</span></label>
+      </div>
+    </div>
+  </div>
+
+  <div id="detail_petsitter" style="display:none">
+    <div class="g c2" style="margin-bottom:14px">
+      <div class="f"><label>Data de Início <span class="req">*</span></label><input type="date" id="pet_inicio" oninput="updateProgress(); saveFormToLocal();"></div>
+      <div class="f"><label>Data de Término <span class="req">*</span></label><input type="date" id="pet_fim" oninput="updateProgress(); saveFormToLocal();"></div>
+    </div>
+    <div class="f" style="margin-bottom:14px">
+      <label>Endereço onde o pet vai ficar <span class="req">*</span></label>
+      <input type="text" id="pet_endereco" placeholder="Rua, número, bairro" oninput="saveFormToLocal();" autocomplete="street-address">
+    </div>
+    <div class="g c2" style="margin-bottom:16px">
+      <div class="f"><label>Onde fica a chave?</label>
+        <select id="pet_chave" onchange="saveFormToLocal();">
+          <option value="">—</option>
+          <option>Na portaria</option>
+          <option>Com vizinho/familiar</option>
+          <option>Caixa de correio</option>
+          <option>O tutor entrega no dia</option>
+        </select>
+      </div>
+      <div class="f"><label>O pet fica sozinho por quanto tempo?</label>
+        <select id="pet_tempoSozinho" onchange="saveFormToLocal();">
+          <option value="">—</option>
+          <option>Até 2 horas</option>
+          <option>De 2 a 4 horas</option>
+          <option>De 4 a 8 horas</option>
+          <option>Mais de 8 horas</option>
+        </select>
+      </div>
+    </div>
+    <div class="f" style="margin-bottom:16px">
+      <label>🐾 Quais áreas da casa o pet tem acesso?</label>
+      <div class="rg cols2" id="rg_pet_areas">
+        <label class="ro"><input type="radio" name="pet_areas" value="Apenas área interna" onchange="markRo(this,'pet_areas'); saveFormToLocal();"><span>Apenas área interna</span></label>
+        <label class="ro"><input type="radio" name="pet_areas" value="Área interna e quintal" onchange="markRo(this,'pet_areas'); saveFormToLocal();"><span>Interna e quintal</span></label>
+        <label class="ro"><input type="radio" name="pet_areas" value="Apenas área externa/quintal" onchange="markRo(this,'pet_areas'); saveFormToLocal();"><span>Apenas quintal</span></label>
+        <label class="ro"><input type="radio" name="pet_areas" value="A casa toda, livre" onchange="markRo(this,'pet_areas'); saveFormToLocal();"><span>A casa toda</span></label>
+      </div>
+    </div>
+    <div class="f" style="margin-bottom:16px">
+      <label>Onde ficam os itens do pet? (Ração, tapete, brinquedos)</label>
+      <input type="text" id="pet_itensLocal" placeholder="Ex: Ração no armário da cozinha, tapete no banheiro…" oninput="saveFormToLocal();" autocomplete="off">
+    </div>
+    <div class="f">
+      <label>Contato de alguém próximo (Vizinho, portaria, síndico)</label>
+      <input type="text" id="pet_contatoProximo" placeholder="Nome e telefone (caso não consigamos falar com você)" oninput="saveFormToLocal();" autocomplete="off">
+    </div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+  
+  <div class="f">
+    <label>Observações finais / pedidos especiais</label>
+    <textarea id="obsHosp" placeholder="Alguma instrução ou pedido especial para este serviço?" oninput="saveFormToLocal();"></textarea>
+  </div>
+</div>
+
+</div>
+</div>
+
+<div class="nav-area" id="navArea">
+  <button type="button" class="btn btn-back" id="btnBack" onclick="prevStep()" style="display:none">← Voltar</button>
+  <button type="button" class="btn btn-next" id="btnNext" onclick="nextStep()">Próximo →</button>
+</div>
+
+<div class="success-screen pw" id="successScreen">
+  <div class="s-icon" id="successIcon">🎉</div>
+  <h2 id="successTitle">Ficha enviada!</h2>
+  <p id="successMsg">As informações dos pets foram enviadas com sucesso para o sistema do <strong>Lar Casal Pet</strong>!<br><br>Em breve entraremos em contato para confirmar todos os detalhes do serviço. Mal podemos esperar para conhecer seus pets! 🐾💛</p>
+  <div id="cloudWarnBox" style="display:none;margin:18px auto 0;max-width:460px;background:#FFF7ED;border:1.5px solid #FDBA74;border-radius:14px;padding:14px 16px;text-align:left;color:#7C2D12;font-size:13px;line-height:1.5;">
+    <strong style="display:block;margin-bottom:6px;">⚠️ Cópia enviada por e-mail, mas o portal não confirmou o recebimento automático.</strong>
+    <span id="cloudWarnDetail" style="display:block;font-size:12px;margin-bottom:10px;opacity:0.9;"></span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" id="btnRetryCloud" onclick="retryCloudUpload()" style="background:#D36F44;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:12px;">🔄 Tentar enviar ao Portal agora</button>
+      <button type="button" id="btnCopyImportCode" onclick="copyLastImportCode()" style="background:#fff;color:#3D2618;border:1px solid #D36F44;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:12px;">📋 Copiar código da ficha</button>
+    </div>
+  </div>
+  <button type="button" class="btn btn-next" style="margin-top:30px;max-width:320px;margin-left:auto;margin-right:auto;display:flex" onclick="location.reload()">📋 Nova ficha</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var currentStep = 0;
+var TOTAL_STEPS = 4;
+var periodos = {entrada:'', saida:''};
+var servicoTipo = ''; 
+var petCount = 0;
+
+var STEPS_REQUIRED = { 0: [], 3: ['ownerNome','ownerTel','emergNome','emergTel'] };
+
+// LIMPAR STORAGE AO INICIAR NOVA FICHA
+localStorage.removeItem('larcasalpet_backup_ficha');
+
+function saveFormToLocal() {
+  try {
+    const data = collectData();
+    if (data.pets.length > 0) {
+      localStorage.setItem('larcasalpet_backup_ficha', JSON.stringify(data));
+    }
+  } catch(e) { console.warn('Falha ao salvar backup local.'); }
+}
+
+function formatPhone(input) {
+    let v = input.value.replace(/\D/g, "");
+    if (v.length <= 10) {
+        v = v.replace(/^(\d{2})(\d)/g, "($1) $2");
+        v = v.replace(/(\d{4})(\d)/, "$1-$2");
+    } else {
+        v = v.replace(/^(\d{2})(\d)/g, "($1) $2");
+        v = v.replace(/(\d{5})(\d)/, "$1-$2");
+    }
+    input.value = v;
+}
+
+const templateStep1 = (index) => `
+<div class="pet-block" id="pet_block_step1_${index}">
+  <div class="pet-block-title">🐾 Pet ${index + 1} <button type="button" class="btn-remove-pet" onclick="removePet(${index})" style="display:none">Remover</button></div>
+  
+  <div class="g c2" style="margin-bottom:18px">
+    <div class="f s2"><label>Nome do Pet <span class="req">*</span></label><input type="text" id="petNome_${index}" placeholder="Como chama seu pet?" oninput="updateProgress(); saveFormToLocal();" autocomplete="off"></div>
+    <div class="f"><label>Espécie <span class="req">*</span></label>
+      <select id="petEspecie_${index}" onchange="updateProgress(); saveFormToLocal();">
+        <option value="">Selecionar</option><option>Cachorro</option><option>Gato</option><option>Outro</option>
+      </select>
+    </div>
+    <div class="f"><label>Raça</label><input type="text" id="petRaca_${index}" placeholder="Ex: Golden Retriever" oninput="saveFormToLocal();" autocomplete="off"></div>
+    <div class="f"><label>Sexo <span class="req">*</span></label><select id="petSexo_${index}" onchange="saveFormToLocal();"><option value="">—</option><option>Macho</option><option>Fêmea</option></select></div>
+    
+    <div class="f">
+      <label>Idade <span class="req">*</span></label>
+      <div class="input-group">
+        <input type="number" id="petIdade_${index}" placeholder="Ex: 3" min="0" step="1" oninput="saveFormToLocal();" autocomplete="off">
+        <select id="petIdadeUnidade_${index}" onchange="saveFormToLocal();"><option>Anos</option><option>Meses</option></select>
+      </div>
+    </div>
+    
+    <div class="f">
+      <label>Peso aprox.</label>
+      <div class="input-group">
+        <input type="number" id="petPeso_${index}" placeholder="Ex: 8" min="0" step="0.1" oninput="saveFormToLocal();" autocomplete="off">
+        <select id="petPesoUnidade_${index}" onchange="saveFormToLocal();"><option>kg</option><option>g</option></select>
+      </div>
+    </div>
+
+    <div class="f"><label>Porte <span class="req">*</span></label><select id="petPorte_${index}" onchange="saveFormToLocal();"><option value="">—</option><option>Pequeno</option><option>Médio</option><option>Grande</option><option>Gigante</option></select></div>
+    <div class="f"><label>Castrado(a)? <span class="req">*</span></label><select id="petCastrado_${index}" onchange="saveFormToLocal();"><option value="">—</option><option>Sim</option><option>Não</option></select></div>
+    <div class="f s2"><label>Pelagem</label><input type="text" id="petPelagem_${index}" placeholder="Ex: curta, longa, média" oninput="saveFormToLocal();" autocomplete="off"></div>
+  </div>
+
+  <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+  <div class="sec-hd" style="margin-top:0;border:none;padding:0 0 14px"><div class="sec-icon">🧠</div><div><div class="sec-title">Comportamento</div></div></div>
+
+  <div class="f" style="margin-bottom:18px">
+    <label>🚽 Onde faz as necessidades? <span class="req">*</span></label>
+    <div class="rg cols2" id="rg_necessidades_${index}">
+      <label class="ro"><input type="radio" name="necessidades_${index}" value="Tapete higiênico" onchange="markRo(this,'necessidades_${index}'); saveFormToLocal();"><span>Tapete higiênico</span></label>
+      <label class="ro"><input type="radio" name="necessidades_${index}" value="Prefere sair na rua" onchange="markRo(this,'necessidades_${index}'); saveFormToLocal();"><span>Prefere sair na rua</span></label>
+      <label class="ro"><input type="radio" name="necessidades_${index}" value="Ambos" onchange="markRo(this,'necessidades_${index}'); saveFormToLocal();"><span>Ambos</span></label>
+      <label class="ro"><input type="radio" name="necessidades_${index}" value="Caixa de areia" onchange="markRo(this,'necessidades_${index}'); saveFormToLocal();"><span>Caixa de areia (gato)</span></label>
+    </div>
+  </div>
+  <div class="f" style="margin-bottom:18px">
+    <label>😰 É ansioso(a)? <span class="req">*</span></label>
+    <div class="rg cols3" id="rg_ansioso_${index}">
+      <label class="ro"><input type="radio" name="ansioso_${index}" value="Não" onchange="markRo(this,'ansioso_${index}'); saveFormToLocal();"><span>Não</span></label>
+      <label class="ro"><input type="radio" name="ansioso_${index}" value="Um pouco" onchange="markRo(this,'ansioso_${index}'); saveFormToLocal();"><span>Um pouco</span></label>
+      <label class="ro"><input type="radio" name="ansioso_${index}" value="Sim, bastante" onchange="markRo(this,'ansioso_${index}'); saveFormToLocal();"><span>Muito</span></label>
+    </div>
+    <input type="text" id="ansiosoObs_${index}" placeholder="Como demonstra? (late, chora, destrói…)" style="margin-top:9px" oninput="saveFormToLocal();" autocomplete="off">
+  </div>
+  <div class="f" style="margin-bottom:18px">
+    <label>🏠 Já ficou longe do tutor? <span class="req">*</span></label>
+    <div class="rg cols3" id="rg_ficouLonge_${index}">
+      <label class="ro"><input type="radio" name="ficouLonge_${index}" value="Nunca ficou" onchange="markRo(this,'ficouLonge_${index}'); saveFormToLocal();"><span>Nunca ficou</span></label>
+      <label class="ro"><input type="radio" name="ficouLonge_${index}" value="Sim, poucas vezes" onchange="markRo(this,'ficouLonge_${index}'); saveFormToLocal();"><span>Poucas vezes</span></label>
+      <label class="ro"><input type="radio" name="ficouLonge_${index}" value="Sim, com frequência" onchange="markRo(this,'ficouLonge_${index}'); saveFormToLocal();"><span>Frequente</span></label>
+    </div>
+    <input type="text" id="ficouLongeObs_${index}" placeholder="Como se comportou? Onde ficou?" style="margin-top:9px" oninput="saveFormToLocal();" autocomplete="off">
+  </div>
+  
+  <div class="f">
+    <label>Outras observações de comportamento</label>
+    <textarea id="petObs_${index}" placeholder="Com outros animais, medos, hábitos de sono, rotina…" oninput="saveFormToLocal();"></textarea>
+  </div>
+
+  <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+  <div class="sec-hd" style="margin-top:0;border:none;padding:0 0 14px"><div class="sec-icon">🚶</div><div><div class="sec-title">Rotina de Passeio</div></div></div>
+
+  <div class="f" style="margin-bottom:16px">
+    <label>🐾 Costuma passear? <span class="req">*</span></label>
+    <div class="rg cols2" id="rg_passeia_${index}">
+      <label class="ro"><input type="radio" name="passeia_${index}" value="Sim, todos os dias" onchange="markRo(this,'passeia_${index}');togglePasseioFields(${index}); saveFormToLocal();"><span>Todos os dias</span></label>
+      <label class="ro"><input type="radio" name="passeia_${index}" value="Sim, algumas vezes por semana" onchange="markRo(this,'passeia_${index}');togglePasseioFields(${index}); saveFormToLocal();"><span>Algumas vezes</span></label>
+      <label class="ro"><input type="radio" name="passeia_${index}" value="Raramente" onchange="markRo(this,'passeia_${index}');togglePasseioFields(${index}); saveFormToLocal();"><span>Raramente</span></label>
+      <label class="ro"><input type="radio" name="passeia_${index}" value="Não passeia" onchange="markRo(this,'passeia_${index}');togglePasseioFields(${index}); saveFormToLocal();"><span>Não passeia</span></label>
+    </div>
+  </div>
+
+  <div id="passeioDetalhes_${index}" style="display:none">
+    <div class="f" style="margin-bottom:16px">
+      <label>🔢 Quantas vezes por dia?</label>
+      <div class="rg cols3" id="rg_passeioQtdDia_${index}">
+        <label class="ro"><input type="radio" name="passeioQtdDia_${index}" value="1x ao dia" onchange="markRo(this,'passeioQtdDia_${index}'); saveFormToLocal();"><span>1x ao dia</span></label>
+        <label class="ro"><input type="radio" name="passeioQtdDia_${index}" value="2x ao dia" onchange="markRo(this,'passeioQtdDia_${index}'); saveFormToLocal();"><span>2x ao dia</span></label>
+        <label class="ro"><input type="radio" name="passeioQtdDia_${index}" value="3x ou mais" onchange="markRo(this,'passeioQtdDia_${index}'); saveFormToLocal();"><span>3x ou mais</span></label>
+      </div>
+    </div>
+    <div class="g c2" style="margin-bottom:14px">
+      <div class="f"><label>Duração média</label>
+        <select id="passeioDuracao_${index}" onchange="saveFormToLocal();">
+          <option value="">—</option><option>10 min</option><option>20 min</option>
+          <option>30 min</option><option>1 hora ou mais</option>
+        </select>
+      </div>
+      <div class="f"><label>Horário preferido</label><input type="time" id="horaPasseio_${index}" oninput="saveFormToLocal();"></div>
+    </div>
+    <div class="f">
+      <label>Usa coleira ou peitoral?</label>
+      <div class="rg cols3" id="rg_passeioColeira_${index}">
+        <label class="ro"><input type="radio" name="passeioColeira_${index}" value="Coleira" onchange="markRo(this,'passeioColeira_${index}'); saveFormToLocal();"><span>Coleira</span></label>
+        <label class="ro"><input type="radio" name="passeioColeira_${index}" value="Peitoral" onchange="markRo(this,'passeioColeira_${index}'); saveFormToLocal();"><span>Peitoral</span></label>
+        <label class="ro"><input type="radio" name="passeioColeira_${index}" value="Ambos" onchange="markRo(this,'passeioColeira_${index}'); saveFormToLocal();"><span>Ambos</span></label>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+const templateStep2 = (index) => `
+<div class="pet-block" id="pet_block_step2_${index}">
+  <div class="pet-block-title" id="title_step2_${index}">🍽️ Alimentação: Novo Pet</div>
+  
+  <div class="g c2" style="margin-bottom:14px">
+    <div class="f s2"><label>Tipo de ração <span class="req">*</span></label><input type="text" id="racaoTipo_${index}" placeholder="Ex: Royal Canin, Premier…" oninput="saveFormToLocal();" autocomplete="off"></div>
+    
+    <div class="f">
+      <label>Qtd por refeição <span class="req">*</span></label>
+      <div class="input-group">
+        <input type="number" id="racaoQtd_${index}" placeholder="Ex: 100" min="0" step="1" oninput="saveFormToLocal();" autocomplete="off">
+        <select id="racaoQtdUnidade_${index}" onchange="saveFormToLocal();"><option>g</option><option>xícara</option><option>sachê</option></select>
+      </div>
+    </div>
+    
+    <div class="f"><label>Refeições por dia <span class="req">*</span></label>
+      <select id="racaoRef_${index}" onchange="toggleHorariosRefeicao(${index}); saveFormToLocal();">
+        <option value="">—</option><option>1x</option><option>2x</option><option>3x</option><option>4x ou mais</option><option>À vontade</option>
+      </select>
+    </div>
+    
+    <div class="f time-refeicao" id="wrap_hora1_${index}"><label>Horário 1ª refeição</label><input type="time" id="hora1_${index}" oninput="saveFormToLocal();"></div>
+    <div class="f time-refeicao" id="wrap_hora2_${index}"><label>Horário 2ª refeição</label><input type="time" id="hora2_${index}" oninput="saveFormToLocal();"></div>
+    <div class="f time-refeicao" id="wrap_hora3_${index}" style="display:none;"><label>Horário 3ª refeição</label><input type="time" id="hora3_${index}" oninput="saveFormToLocal();"></div>
+    <div class="f time-refeicao" id="wrap_hora4_${index}" style="display:none;"><label>Horário 4ª refeição</label><input type="time" id="hora4_${index}" oninput="saveFormToLocal();"></div>
+    
+    <div class="f s2"><label>Alimentos proibidos</label><input type="text" id="alimentoProib_${index}" placeholder="Ex: frango, lactose…" oninput="saveFormToLocal();" autocomplete="off"></div>
+  </div>
+  
+  <div class="f" style="margin-bottom:18px">
+    <label>Aceita petisco?</label>
+    <div class="rg cols3" id="rg_petisco_${index}">
+      <label class="ro"><input type="radio" name="petisco_${index}" value="Sim" onchange="markRo(this,'petisco_${index}'); saveFormToLocal();"><span>Sim</span></label>
+      <label class="ro"><input type="radio" name="petisco_${index}" value="Com moderação" onchange="markRo(this,'petisco_${index}'); saveFormToLocal();"><span>Moderação</span></label>
+      <label class="ro"><input type="radio" name="petisco_${index}" value="Não" onchange="markRo(this,'petisco_${index}'); saveFormToLocal();"><span>Não</span></label>
+    </div>
+  </div>
+  <div class="f">
+    <label>Adicionais / suplementos / observações</label>
+    <textarea id="alimentoObs_${index}" placeholder="Suplementos, ração úmida, como costuma comer…" oninput="saveFormToLocal();"></textarea>
+  </div>
+
+  <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+  <div class="sec-hd" style="margin-top:0;border:none;padding:0 0 14px"><div class="sec-icon">💉</div><div><div class="sec-title">Saúde</div></div></div>
+
+  <div class="tgl-row">
+    <span style="font-size:.85rem;font-weight:600;color:var(--text)">Alergias</span>
+    <label class="tgl"><input type="checkbox" id="toggleAlergia_${index}" onchange="toggleField('petAlergia_${index}','toggleAlergia_${index}'); saveFormToLocal();"><span class="pill"></span><span class="lo">Sem alergias</span><span class="lon">Com alergias</span></label>
+  </div>
+  <div class="f" style="margin-bottom:18px"><label>Descreva as alergias</label><textarea id="petAlergia_${index}" placeholder="Alimentos, medicamentos ou substâncias…" oninput="saveFormToLocal();" disabled></textarea></div>
+
+  <div class="tgl-row">
+    <span style="font-size:.85rem;font-weight:600;color:var(--text)">Medicamentos</span>
+    <label class="tgl"><input type="checkbox" id="toggleMed_${index}" onchange="toggleField('petMed_${index}','toggleMed_${index}'); saveFormToLocal();"><span class="pill"></span><span class="lo">Sem medicamentos</span><span class="lon">Em uso de medicamentos</span></label>
+  </div>
+  <div class="f" style="margin-bottom:18px"><label>Medicamentos / Doses / Horários</label><textarea id="petMed_${index}" placeholder="Nome, dose e horário de administração…" oninput="saveFormToLocal();" disabled></textarea></div>
+
+  <div class="g c2">
+    <div class="f"><label>Nome do Vet.</label><input type="text" id="vetNome_${index}" placeholder="Nome" oninput="saveFormToLocal();" autocomplete="off"></div>
+    <div class="f"><label>Tel. Vet.</label><input type="tel" id="vetTel_${index}" placeholder="(xx) 9xxxx-xxxx" oninput="formatPhone(this); saveFormToLocal();" autocomplete="off" maxlength="15"></div>
+    <div class="f s2"><label>Vacinas em dia?</label><select id="petVacinas_${index}" onchange="saveFormToLocal();"><option value="">—</option><option>Sim, todas</option><option>Parcialmente</option><option>Não</option></select></div>
+  </div>
+</div>
+`;
+
+window.onload = function() {
+    addNewPet(); // Sempre adiciona o primeiro bloco vazio
+    initForm();
+    
+    // Tenta recuperar dados salvos
+    const backup = localStorage.getItem('larcasalpet_backup_ficha');
+    if (backup) {
+        try {
+            const data = JSON.parse(backup);
+            if (data && data.pets && data.pets.length > 0) {
+                // Pergunta se quer recuperar
+                if(confirm("Detectamos uma ficha não finalizada. Deseja recuperar as informações salvas?")) {
+                    restoreFormData(data);
+                } else {
+                    localStorage.removeItem('larcasalpet_backup_ficha');
+                }
+            }
+        } catch(e) { console.warn('Erro ao ler backup.'); }
+    }
+};
+
+// RESTAURAR DADOS
+function restoreFormData(data) {
+    if (data.servicoTipo) {
+        const el = Array.from(document.querySelectorAll('.serv-card')).find(c => c.getAttribute('onclick').includes(data.servicoTipo));
+        if (el) selectService(data.servicoTipo, el);
+    }
+    
+    document.getElementById('ownerNome').value = data.ownerNome || '';
+    document.getElementById('ownerTel').value = data.ownerTel || '';
+    document.getElementById('ownerEmail').value = data.ownerEmail || '';
+    document.getElementById('ownerEnd').value = data.ownerEnd || '';
+    document.getElementById('emergNome').value = data.emergNome || '';
+    document.getElementById('emergRel').value = data.emergRel || '';
+    document.getElementById('emergTel').value = data.emergTel || '';
+    document.getElementById('obsHosp').value = data.obsHosp || '';
+
+    if (data.servicoTipo === 'creche') {
+        document.getElementById('crec_data').value = data.crec_data || '';
+        document.getElementById('crec_horaEntrada').value = data.crec_horaEntrada || '';
+        document.getElementById('crec_horaSaida').value = data.crec_horaSaida || '';
+        if(data.crec_alim) markRadio('crec_alim', data.crec_alim);
+        if(data.crec_outros) markRadio('crec_outros', data.crec_outros);
+        if(data.crec_energia) markRadio('crec_energia', data.crec_energia);
+    } else if (data.servicoTipo === 'hospedagem') {
+        document.getElementById('hosp_entrada').value = data.hosp_entrada || '';
+        document.getElementById('hosp_horaEntrada').value = data.hosp_horaEntrada || '';
+        document.getElementById('hosp_saida').value = data.hosp_saida || '';
+        document.getElementById('hosp_horaSaida').value = data.hosp_horaSaida || '';
+        if(data.hosp_cama) markRadio('hosp_cama', data.hosp_cama);
+        if(data.hosp_sozinho) markRadio('hosp_sozinho', data.hosp_sozinho);
+    } else if (data.servicoTipo === 'petsitter') {
+        document.getElementById('pet_inicio').value = data.pet_inicio || '';
+        document.getElementById('pet_fim').value = data.pet_fim || '';
+        document.getElementById('pet_endereco').value = data.pet_endereco || '';
+        document.getElementById('pet_chave').value = data.pet_chave || '';
+        document.getElementById('pet_tempoSozinho').value = data.pet_tempoSozinho || '';
+        document.getElementById('pet_itensLocal').value = data.pet_itensLocal || '';
+        document.getElementById('pet_contatoProximo').value = data.pet_contatoProximo || '';
+        if(data.pet_areas) markRadio('pet_areas', data.pet_areas);
+    }
+
+    // Restaurar Pets
+    for (let i = 1; i < data.pets.length; i++) {
+        addNewPet();
+    }
+
+    data.pets.forEach((pet, i) => {
+        document.getElementById('petNome_'+i).value = pet.petNome || '';
+        document.getElementById('petEspecie_'+i).value = pet.petEspecie || '';
+        document.getElementById('petRaca_'+i).value = pet.petRaca || '';
+        document.getElementById('petSexo_'+i).value = pet.petSexo || '';
+        
+        if (pet.petIdade) {
+            const parts = pet.petIdade.split(' ');
+            document.getElementById('petIdade_'+i).value = parts[0] || '';
+            document.getElementById('petIdadeUnidade_'+i).value = parts[1] || 'Anos';
+        }
+        if (pet.petPeso) {
+            const parts = pet.petPeso.split(' ');
+            document.getElementById('petPeso_'+i).value = parts[0] || '';
+            document.getElementById('petPesoUnidade_'+i).value = parts[1] || 'kg';
+        }
+
+        document.getElementById('petPorte_'+i).value = pet.petPorte || '';
+        document.getElementById('petCastrado_'+i).value = pet.petCastrado || '';
+        document.getElementById('petPelagem_'+i).value = pet.petPelagem || '';
+        
+        if(pet.necessidades) markRadio('necessidades_'+i, pet.necessidades);
+        if(pet.ansioso) markRadio('ansioso_'+i, pet.ansioso);
+        document.getElementById('ansiosoObs_'+i).value = pet.ansiosoObs || '';
+        if(pet.ficouLonge) markRadio('ficouLonge_'+i, pet.ficouLonge);
+        document.getElementById('ficouLongeObs_'+i).value = pet.ficouLongeObs || '';
+        document.getElementById('petObs_'+i).value = pet.petObs || '';
+        
+        if(pet.passeia) markRadio('passeia_'+i, pet.passeia);
+        if(pet.passeioQtdDia) markRadio('passeioQtdDia_'+i, pet.passeioQtdDia);
+        document.getElementById('passeioDuracao_'+i).value = pet.passeioDuracao || '';
+        document.getElementById('horaPasseio_'+i).value = pet.horaPasseio || '';
+        if(pet.passeioColeira) markRadio('passeioColeira_'+i, pet.passeioColeira);
+
+        // Alimentação
+        document.getElementById('racaoTipo_'+i).value = pet.racaoTipo || '';
+        if(pet.racaoQtd) {
+            const parts = pet.racaoQtd.split(' ');
+            document.getElementById('racaoQtd_'+i).value = parts[0] || '';
+            document.getElementById('racaoQtdUnidade_'+i).value = parts[1] || 'g';
+        }
+        document.getElementById('racaoRef_'+i).value = pet.racaoRef || '';
+        toggleHorariosRefeicao(i);
+        
+        if(pet.horasAlim && pet.racaoRef !== 'À vontade') {
+            const horas = pet.horasAlim.split(' | ');
+            if(horas[0]) document.getElementById('hora1_'+i).value = horas[0];
+            if(horas[1]) document.getElementById('hora2_'+i).value = horas[1];
+            if(horas[2]) document.getElementById('hora3_'+i).value = horas[2];
+            if(horas[3]) document.getElementById('hora4_'+i).value = horas[3];
+        }
+        
+        if(pet.petisco) markRadio('petisco_'+i, pet.petisco);
+        document.getElementById('alimentoProib_'+i).value = pet.alimentoProib || '';
+        document.getElementById('alimentoObs_'+i).value = pet.alimentoObs || '';
+        
+        if (pet.petAlergia && pet.petAlergia !== 'Sem alergias') {
+            document.getElementById('toggleAlergia_'+i).checked = true;
+            toggleField('petAlergia_'+i, 'toggleAlergia_'+i);
+            document.getElementById('petAlergia_'+i).value = pet.petAlergia;
+        }
+        if (pet.petMed && pet.petMed !== 'Sem medicamentos') {
+            document.getElementById('toggleMed_'+i).checked = true;
+            toggleField('petMed_'+i, 'toggleMed_'+i);
+            document.getElementById('petMed_'+i).value = pet.petMed;
+        }
+        
+        document.getElementById('vetNome_'+i).value = pet.vetNome || '';
+        document.getElementById('vetTel_'+i).value = pet.vetTel || '';
+        document.getElementById('petVacinas_'+i).value = pet.petVacinas || '';
+    });
+    
+    updateProgress();
+}
+
+function markRadio(name, val) {
+    const input = document.querySelector(`input[name="${name}"][value="${val}"]`);
+    if (input) { input.checked = true; markRo(input, name); }
+}
+
+function addNewPet() {
+    const index = petCount;
+    petCount++;
+
+    document.getElementById('step1_pets_container').insertAdjacentHTML('beforeend', templateStep1(index));
+    document.getElementById('step2_pets_container').insertAdjacentHTML('beforeend', templateStep2(index));
+
+    updateRemoveButtons();
+
+    document.getElementById('petNome_' + index).addEventListener('input', function() {
+        const title = document.getElementById('title_step2_' + index);
+        if (title) title.textContent = '🍽️ Alimentação: ' + (this.value || 'Novo Pet');
+    });
+
+    if (servicoTipo === 'petsitter') {
+        document.querySelectorAll(`#pet_block_step2_${index} .time-refeicao`).forEach(el => el.classList.add('hidden'));
+    }
+
+    toggleHorariosRefeicao(index); // Força esconder os horários extras no início
+    updateProgress();
+    togglePasseioFields(index);
+}
+
+function removePet(index) {
+    document.getElementById('pet_block_step1_' + index)?.remove();
+    document.getElementById('pet_block_step2_' + index)?.remove();
+    updateRemoveButtons();
+    updateProgress();
+    saveFormToLocal();
+}
+
+function updateRemoveButtons() {
+    const blocks = document.querySelectorAll('#step1_pets_container .pet-block');
+    const btnRemove = document.querySelectorAll('.btn-remove-pet');
+    btnRemove.forEach(btn => { btn.style.display = blocks.length > 1 ? 'block' : 'none'; });
+}
+
+// FUNÇÃO NOVA E CORRIGIDA PARA MOSTRAR OS CAMPOS EXATOS DE HORÁRIOS
+function toggleHorariosRefeicao(index) {
+    const select = document.getElementById('racaoRef_' + index);
+    if (!select) return;
+    
+    const w1 = document.getElementById('wrap_hora1_' + index);
+    const w2 = document.getElementById('wrap_hora2_' + index);
+    const w3 = document.getElementById('wrap_hora3_' + index);
+    const w4 = document.getElementById('wrap_hora4_' + index);
+
+    // Se for petsitter, esconde todos os horários
+    if (servicoTipo === 'petsitter') {
+        [w1, w2, w3, w4].forEach(w => { if(w) w.style.display = 'none'; });
+        return;
+    }
+
+    // Inicialmente, esconde todos
+    [w1, w2, w3, w4].forEach(w => { if(w) w.style.display = 'none'; });
+
+    const val = select.value;
+    
+    if (val === '1x') {
+        if(w1) w1.style.display = 'flex';
+    } else if (val === '2x') {
+        if(w1) w1.style.display = 'flex'; 
+        if(w2) w2.style.display = 'flex';
+    } else if (val === '3x') {
+        if(w1) w1.style.display = 'flex'; 
+        if(w2) w2.style.display = 'flex'; 
+        if(w3) w3.style.display = 'flex';
+    } else if (val === '4x ou mais') {
+        if(w1) w1.style.display = 'flex'; 
+        if(w2) w2.style.display = 'flex'; 
+        if(w3) w3.style.display = 'flex'; 
+        if(w4) w4.style.display = 'flex';
+    }
+    // Se for 'À vontade' ou vazio, nenhum horário aparece
+}
+
+function selectService(tipo, el) {
+  servicoTipo = tipo;
+  document.querySelectorAll('.serv-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  
+  document.getElementById('detail_creche').style.display = 'none';
+  document.getElementById('detail_hospedagem').style.display = 'none';
+  document.getElementById('detail_petsitter').style.display = 'none';
+
+  if (tipo === 'petsitter') {
+    // Força o recálculo para esconder horários
+    for(let i = 0; i < petCount; i++){
+        if(document.getElementById('racaoRef_'+i)) toggleHorariosRefeicao(i);
+    }
+  } else {
+    for(let i = 0; i < petCount; i++){
+        if(document.getElementById('racaoRef_'+i)) toggleHorariosRefeicao(i);
+    }
+  }
+
+  if (tipo === 'creche') {
+    document.getElementById('detail_creche').style.display = 'block';
+    document.getElementById('step3Title').textContent = 'Dia da Creche';
+    document.getElementById('step3Icon').textContent = '🎾';
+  } else if (tipo === 'hospedagem') {
+    document.getElementById('detail_hospedagem').style.display = 'block';
+    document.getElementById('step3Title').textContent = 'Período da Hospedagem';
+    document.getElementById('step3Icon').textContent = '🏡';
+  } else if (tipo === 'petsitter') {
+    document.getElementById('detail_petsitter').style.display = 'block';
+    document.getElementById('step3Title').textContent = 'Período e Endereço';
+    document.getElementById('step3Icon').textContent = '🐕';
+  }
+  saveFormToLocal();
+}
+
+function showStep(n){
+  for(var i=0;i<TOTAL_STEPS;i++){
+    document.getElementById('step'+i).classList.toggle('visible', i===n);
+    var sd = document.getElementById('st'+i);
+    sd.classList.remove('active','done');
+    if(i===n) sd.classList.add('active');
+    else if(i<n) sd.classList.add('done');
+  }
+  document.getElementById('btnBack').style.display = n>0 ? 'flex' : 'none';
+  var btnNext = document.getElementById('btnNext');
+  if(n===TOTAL_STEPS-1){
+    btnNext.innerHTML='<span id="sendIcon">✉️</span> <span id="sendTxt">Enviar Ficha</span>';
+    btnNext.onclick = enviarFicha;
+    btnNext.className='btn btn-send';
+  } else {
+    btnNext.innerHTML='Próximo →';
+    btnNext.onclick = nextStep;
+    btnNext.className='btn btn-next';
+  }
+  document.getElementById('stepCounter').textContent = 'Passo ' + (n+1) + ' de ' + TOTAL_STEPS;
+  try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){window.scrollTo(0,0);}
+  updateProgress();
+}
+
+function nextStep(){
+  if(!validateStep(currentStep)) return;
+  if(currentStep < TOTAL_STEPS-1){ currentStep++; showStep(currentStep); }
+}
+function prevStep(){
+  if(currentStep > 0){ currentStep--; showStep(currentStep); }
+}
+
+function validateStep(n){
+  if (n === 0 && !servicoTipo) {
+    showToast('⚠️ Selecione um serviço acima');
+    return false;
+  }
+  
+  if (n === 1) {
+    let isValid = true;
+    const blocks = document.querySelectorAll('#step1_pets_container .pet-block');
+    
+    if (blocks.length === 0) {
+        showToast('⚠️ Adicione pelo menos um pet.');
+        return false;
+    }
+
+    blocks.forEach(block => {
+        const idx = block.id.replace('pet_block_step1_', '');
+        const requiredIds = ['petNome', 'petEspecie', 'petSexo', 'petIdade', 'petPorte', 'petCastrado'];
+        const requiredRadios = ['necessidades', 'ansioso', 'ficouLonge', 'passeia'];
+
+        requiredIds.forEach(base => {
+            const el = document.getElementById(base + '_' + idx);
+            if (el && !el.value.trim()) {
+                el.classList.add('error');
+                el.scrollIntoView({behavior:'smooth', block:'center'});
+                setTimeout(() => el.classList.remove('error'), 1500);
+                showToast(`⚠️ Preencha todos os campos obrigatórios do Pet ${parseInt(idx)+1}`);
+                isValid = false;
+            }
+        });
+
+        requiredRadios.forEach(base => {
+            const checked = document.querySelector(`input[name="${base}_${idx}"]:checked`);
+            if (!checked) {
+                showToast(`⚠️ Responda o comportamento/passeio do Pet ${parseInt(idx)+1}`);
+                isValid = false;
+            }
+        });
+    });
+
+    if (!isValid) return false;
+  }
+
+  if (n === 2) {
+    let isValid = true;
+    const blocks = document.querySelectorAll('#step2_pets_container .pet-block');
+    
+    blocks.forEach(block => {
+        const idx = block.id.replace('pet_block_step2_', '');
+        const requiredIds = ['racaoTipo', 'racaoQtd', 'racaoRef'];
+
+        requiredIds.forEach(base => {
+            const el = document.getElementById(base + '_' + idx);
+            if (el && !el.value.trim()) {
+                el.classList.add('error');
+                el.scrollIntoView({behavior:'smooth', block:'center'});
+                setTimeout(() => el.classList.remove('error'), 1500);
+                showToast(`⚠️ Preencha os dados de alimentação do Pet ${parseInt(idx)+1}`);
+                isValid = false;
+            }
+        });
+    });
+
+    if (!isValid) return false;
+  }
+
+  if (n === 3) {
+    let reqs = [...STEPS_REQUIRED[3]];
+    if (servicoTipo === 'hospedagem') reqs.push('hosp_entrada', 'hosp_saida');
+    if (servicoTipo === 'creche') reqs.push('crec_data', 'crec_horaEntrada', 'crec_horaSaida');
+    if (servicoTipo === 'petsitter') reqs.push('pet_inicio', 'pet_fim', 'pet_endereco');
+
+    for(var i=0;i<reqs.length;i++){
+      var el = document.getElementById(reqs[i]);
+      if(!el || !el.value.trim()){
+        el.classList.add('error');
+        el.scrollIntoView({behavior:'smooth',block:'center'});
+        setTimeout(function(){el.classList.remove('error');},1500);
+        showToast('⚠️ Preencha todos os campos obrigatórios');
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+var allRequired = ['petNome_0','petEspecie_0','ownerNome','ownerTel','emergNome','emergTel'];
+function updateProgress(){
+  var filled = 0;
+  allRequired.forEach(function(id){
+    var el=document.getElementById(id);
+    if(el && el.value && el.value.trim()!=='') filled++;
+  });
+  if (servicoTipo) filled++;
+  document.getElementById('progressFill').style.width=(filled/(allRequired.length+1)*100)+'%';
+}
+
+function markRo(inputEl, name){
+  var group = document.querySelectorAll('input[name="'+name+'"]');
+  for(var i=0;i<group.length;i++){
+    var pai = group[i].closest('.ro');
+    if(pai) pai.classList.remove('sel');
+  }
+  var pai = inputEl.closest('.ro');
+  if(pai) pai.classList.add('sel');
+}
+
+function togglePasseioFields(index){
+  var selected = document.querySelector(`input[name="passeia_${index}"]:checked`);
+  var detalhes = document.getElementById('passeioDetalhes_'+index);
+  if(!selected){ detalhes.style.display='none'; return; }
+
+  if(selected.value === 'Não passeia'){
+    detalhes.style.display='none';
+    [`passeioDuracao_${index}`, `horaPasseio_${index}`].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el) el.value='';
+    });
+  } else {
+    detalhes.style.display='block';
+  }
+}
+
+function selPeriod(type, val, el){
+  var cid = type==='entrada'?'periodEntrada':'periodSaida';
+  var cards = document.querySelectorAll('#'+cid+' .pc');
+  for(var i=0;i<cards.length;i++) cards[i].classList.remove('sel');
+  el.classList.add('sel');
+  periodos[type]=val;
+  var tmap={manha:'09:00',tarde:'14:00',noite:'19:00'};
+  var fid=type==='entrada'?'hosp_horaEntrada':'hosp_horaSaida';
+  var input=document.getElementById(fid);
+  if(input && !input.value) input.value=tmap[val];
+  saveFormToLocal();
+}
+
+function toggleField(fid,cid){
+  var el=document.getElementById(fid);
+  var chk=document.getElementById(cid).checked;
+  el.disabled=!chk;
+  if(!chk) el.value='';
+}
+
+function v(id){ var el=document.getElementById(id); return el&&el.value?el.value.trim():''; }
+function getR(name){
+  var s=document.querySelector('input[name="'+name+'"]:checked');
+  return s?s.value:'';
+}
+
+function collectData(){
+  const pets = [];
+  for (let i = 0; i < petCount; i++) {
+    if (!document.getElementById('pet_block_step1_' + i)) continue;
+
+    // Pega os horários apenas se estiverem visíveis ou preenchidos
+    const horasArr = [];
+    if (v('hora1_'+i)) horasArr.push(v('hora1_'+i));
+    if (v('hora2_'+i)) horasArr.push(v('hora2_'+i));
+    if (v('hora3_'+i)) horasArr.push(v('hora3_'+i));
+    if (v('hora4_'+i)) horasArr.push(v('hora4_'+i));
+
+    const p = {
+        petNome: v('petNome_'+i), petEspecie: v('petEspecie_'+i), petRaca: v('petRaca_'+i),
+        petSexo: v('petSexo_'+i), 
+        petIdade: v('petIdade_'+i) ? v('petIdade_'+i) + ' ' + document.getElementById('petIdadeUnidade_'+i).value : '',
+        petPeso: v('petPeso_'+i) ? v('petPeso_'+i) + ' ' + document.getElementById('petPesoUnidade_'+i).value : '',
+        petPorte: v('petPorte_'+i), petCastrado: v('petCastrado_'+i), petPelagem: v('petPelagem_'+i),
+        necessidades: getR('necessidades_'+i), ansioso: getR('ansioso_'+i), ansiosoObs: v('ansiosoObs_'+i),
+        ficouLonge: getR('ficouLonge_'+i), ficouLongeObs: v('ficouLongeObs_'+i), petObs: v('petObs_'+i),
+        passeia: getR('passeia_'+i), passeioQtdDia: getR('passeioQtdDia_'+i),
+        passeioDuracao: v('passeioDuracao_'+i), horaPasseio: v('horaPasseio_'+i),
+        passeioColeira: getR('passeioColeira_'+i),
+        racaoTipo: v('racaoTipo_'+i), 
+        racaoQtd: v('racaoQtd_'+i) ? v('racaoQtd_'+i) + ' ' + document.getElementById('racaoQtdUnidade_'+i).value : '', 
+        racaoRef: v('racaoRef_'+i),
+        horasAlim: v('racaoRef_'+i) === 'À vontade' ? 'À vontade' : horasArr.join(' | '),
+        petisco: getR('petisco_'+i), alimentoProib: v('alimentoProib_'+i), alimentoObs: v('alimentoObs_'+i),
+        petAlergia: document.getElementById('toggleAlergia_'+i)?.checked ? v('petAlergia_'+i) : 'Sem alergias',
+        petMed: document.getElementById('toggleMed_'+i)?.checked ? v('petMed_'+i) : 'Sem medicamentos',
+        vetNome: v('vetNome_'+i), vetTel: v('vetTel_'+i), petVacinas: v('petVacinas_'+i)
+    };
+    pets.push(p);
+  }
+
+  var d = {
+    _versao:'LARCASALPET_V13',
+    _dataEnvio:new Date().toISOString(),
+    servicoTipo: servicoTipo,
+    pets: pets,
+    ownerNome:v('ownerNome'), ownerTel:v('ownerTel'), ownerEmail:v('ownerEmail'), ownerEnd:v('ownerEnd'),
+    emergNome:v('emergNome'), emergRel:v('emergRel'), emergTel:v('emergTel'),
+    obsHosp:v('obsHosp')
+  };
+
+  if (servicoTipo === 'creche') {
+    d.crec_alim = getR('crec_alim');
+    d.crec_outros = getR('crec_outros');
+    d.crec_energia = getR('crec_energia');
+    d.crec_data = v('crec_data');
+    d.crec_horaEntrada = v('crec_horaEntrada');
+    d.crec_horaSaida = v('crec_horaSaida');
+  } else if (servicoTipo === 'hospedagem') {
+    d.hosp_cama = getR('hosp_cama');
+    d.hosp_sozinho = getR('hosp_sozinho');
+    d.hosp_entrada = v('hosp_entrada');
+    d.hosp_saida = v('hosp_saida');
+    d.hosp_horaEntrada = v('hosp_horaEntrada');
+    d.hosp_horaSaida = v('hosp_horaSaida');
+    d.periodoEntrada = periodos.entrada;
+    d.periodoSaida = periodos.saida;
+  } else if (servicoTipo === 'petsitter') {
+    d.pet_areas = getR('pet_areas');
+    d.pet_tempoSozinho = v('pet_tempoSozinho');
+    d.pet_itensLocal = v('pet_itensLocal');
+    d.pet_contatoProximo = v('pet_contatoProximo');
+    d.pet_inicio = v('pet_inicio');
+    d.pet_fim = v('pet_fim');
+    d.pet_endereco = v('pet_endereco');
+    d.pet_chave = v('pet_chave');
+  }
+
+  return d;
+}
+
+function buildEmailText(d){
+  function row(l,v){ return v?l+': '+v+'\n':''; }
+  function sep(t){ return '\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n'+t+'\n━━━━━━━━━━━━━━━━━━━━━━━━━━\n'; }
+  
+  var servTitulo = d.servicoTipo === 'creche' ? 'CRECHE' : d.servicoTipo === 'hospedagem' ? 'HOSPEDAGEM' : 'PETSITTER';
+  
+  var txt = '🐾 LAR CASAL PET — FICHA DE CADASTRO\n'+
+    'Serviço: '+servTitulo+'\n'+
+    'Qtd Pets: '+d.pets.length+'\n';
+    
+  d.pets.forEach((p, idx) => {
+    txt += sep(`🐶 PET ${idx + 1} - ${p.petNome}`)+
+      row('Espécie',p.petEspecie)+row('Raça',p.petRaca)+
+      row('Sexo',p.petSexo)+row('Idade',p.petIdade)+row('Peso',p.petPeso)+
+      row('Porte',p.petPorte)+row('Castrado',p.petCastrado)+row('Pelagem',p.petPelagem)+
+      sep('🧠 COMPORTAMENTO')+
+      row('Necessidades',p.necessidades)+row('Ansioso',p.ansioso)+
+      row('Obs. ansiedade',p.ansiosoObs)+row('Ficou longe',p.ficouLonge)+
+      row('Obs. separação',p.ficouLongeObs)+row('Outras obs',p.petObs)+
+      sep('🚶 PASSEIO')+
+      row('Costuma passear',p.passeia)+row('Vezes/dia',p.passeioQtdDia)+
+      row('Duração',p.passeioDuracao)+row('Horário',p.horaPasseio)+row('Coleira/peitoral',p.passeioColeira)+
+      sep('🍽️ ALIMENTAÇÃO')+
+      row('Ração',p.racaoTipo)+row('Quantidade',p.racaoQtd)+row('Refeições/dia',p.racaoRef)+
+      row('Horários',p.horasAlim)+row('Petisco',p.petisco)+row('Proibidos',p.alimentoProib)+row('Adicionais',p.alimentoObs)+
+      sep('💉 SAÚDE')+
+      row('Alergias',p.petAlergia)+row('Medicamentos',p.petMed)+
+      row('Vet',p.vetNome)+row('Tel Vet',p.vetTel)+row('Vacinas',p.petVacinas);
+  });
+
+  if (d.servicoTipo === 'creche') {
+    txt += sep('🎾 DETALHES CRECHE')+
+      row('Dia',d.crec_data)+row('Entrada',d.crec_horaEntrada)+row('Saída',d.crec_horaSaida)+
+      row('Almoça?',d.crec_alim)+
+      row('Com outros cães',d.crec_outros)+row('Energia',d.crec_energia);
+  } else if (d.servicoTipo === 'hospedagem') {
+    txt += sep('🏡 DETALHES HOSPEDAGEM')+
+      row('Entrada',d.hosp_entrada+' às '+d.hosp_horaEntrada+(d.periodoEntrada?' ('+d.periodoEntrada+')':''))+
+      row('Saída',d.hosp_saida+' às '+d.hosp_horaSaida+(d.periodoSaida?' ('+d.periodoSaida+')':''))+
+      row('Dorme na cama?',d.hosp_cama)+
+      row('Chora sozinho?',d.hosp_sozinho);
+  } else if (d.servicoTipo === 'petsitter') {
+    txt += sep('🐕 DETALHES PETSITTER')+
+      row('Início',d.pet_inicio)+row('Fim',d.pet_fim)+
+      row('Endereço do serviço',d.pet_endereco)+row('Chave',d.pet_chave)+
+      row('Tempo sozinho',d.pet_tempoSozinho)+
+      row('Áreas de acesso',d.pet_areas)+
+      row('Itens do pet',d.pet_itensLocal)+
+      row('Contato vizinho/portaria',d.pet_contatoProximo);
+  }
+
+  txt += sep('👤 TUTOR E EMERGÊNCIA')+
+    row('Tutor',d.ownerNome)+row('WhatsApp',d.ownerTel)+row('Email',d.ownerEmail)+row('Endereço',d.ownerEnd)+
+    row('Emergência',d.emergNome)+row('Parentesco',d.emergRel)+row('Tel Emergência',d.emergTel)+
+    sep('📝 OBSERVAÇÕES FINAIS') + row('Obs', d.obsHosp);
+    
+  return txt;
+}
+
+function calcNights(a, b){
+  if (!a || !b) return 0;
+  const d1 = new Date(a + 'T12:00:00');
+  const d2 = new Date(b + 'T12:00:00');
+  return Math.max(0, Math.round((d2 - d1) / 86400000));
+}
+
+const FIREBASE_CONFIG = {
+  projectId: 'gen-lang-client-0514138499',
+  appId: '1:533420645166:web:5fa7e6370d6d6b184c38bf',
+  apiKey: 'AIzaSyAwASa_SfqS6N5trCsGS-eLNyLl5vsK4Ao',
+  authDomain: 'gen-lang-client-0514138499.firebaseapp.com',
+  firestoreDatabaseId: 'ai-studio-larcasalpet-81920d16-8b23-4da7-bf71-d9a087704fde',
+  storageBucket: 'gen-lang-client-0514138499.firebasestorage.app',
+  messagingSenderId: '533420645166',
+};
+
+let _fbPromise = null;
+async function getFirestoreSdk() {
+  if (!_fbPromise) {
+    _fbPromise = (async () => {
+      const [{ initializeApp, getApps, getApp }, { getFirestore, doc, setDoc, serverTimestamp }] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js'),
+      ]);
+      const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+      const db = getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+      return { db, doc, setDoc, serverTimestamp };
+    })();
+  }
+  return _fbPromise;
+}
+
+var EMBEDDED_CF_WORKER_URL = '__CLOUDFLARE_WORKER_URL__';
+
+function getTargetWorkerUrl() {
+  try {
+    var fromParam = new URLSearchParams(window.location.search).get('worker');
+    if (fromParam && fromParam.trim()) return fromParam.trim().replace(/\/+$/, '');
+  } catch (e) {}
+  if (EMBEDDED_CF_WORKER_URL && EMBEDDED_CF_WORKER_URL.indexOf('__CLOUDFLARE_WORKER_URL') === -1) {
+    return EMBEDDED_CF_WORKER_URL.trim().replace(/\/+$/, '');
+  }
+  return '';
+}
+
+function clipStr(val, max) {
+  return String(val ?? '').trim().slice(0, max);
+}
+
+async function syncDirectToCloud(data) {
+  try {
+    const today = new Date();
+    const dateStr = today.toLocaleDateString('pt-BR');
+    const uniqueId = Date.now() * 1000 + Math.floor(Math.random() * 900);
+    const code = 'WEB-' + String(uniqueId).slice(-4);
+    const tipo = data.servicoTipo === 'creche' || data.servicoTipo === 'petsitter' ? data.servicoTipo : 'hospedagem';
+
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const rawEntrada =
+      tipo === 'hospedagem' ? clipStr(data.hosp_entrada, 24) :
+      tipo === 'creche' ? clipStr(data.crec_data, 24) :
+      clipStr(data.pet_inicio, 24);
+    const dataEntrada = /^\d{4}-\d{2}-\d{2}$/.test(rawEntrada) ? rawEntrada : todayIso;
+    const rawSaida =
+      tipo === 'hospedagem' ? clipStr(data.hosp_saida || dataEntrada, 24) :
+      tipo === 'creche' ? dataEntrada :
+      clipStr(data.pet_fim || dataEntrada, 24);
+    const dataSaida = /^\d{4}-\d{2}-\d{2}$/.test(rawSaida) ? rawSaida : dataEntrada;
+    const horaEntrada =
+      tipo === 'hospedagem' ? clipStr(data.hosp_horaEntrada, 24) :
+      tipo === 'creche' ? clipStr(data.crec_horaEntrada, 24) : '';
+    const horaSaida =
+      tipo === 'hospedagem' ? clipStr(data.hosp_horaSaida, 24) :
+      tipo === 'creche' ? clipStr(data.crec_horaSaida, 24) : '';
+
+    const nights = Math.max(1, calcNights(dataEntrada, dataSaida));
+    const dt = dataEntrada ? new Date(dataEntrada + 'T12:00:00') : today;
+    const mesAno = !Number.isNaN(dt.getTime())
+      ? `${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`
+      : `${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+
+    const extraObs = [];
+    if (tipo === 'creche') {
+      if (data.crec_alim) extraObs.push('Refeição na creche: ' + data.crec_alim);
+      if (data.crec_outros) extraObs.push('Com outros cães: ' + data.crec_outros);
+      if (data.crec_energia) extraObs.push('Energia: ' + data.crec_energia);
+    } else if (tipo === 'hospedagem') {
+      if (data.periodoEntrada) extraObs.push('Período entrada: ' + data.periodoEntrada);
+      if (data.periodoSaida) extraObs.push('Período saída: ' + data.periodoSaida);
+      if (data.hosp_sozinho) extraObs.push('Chora/late sozinho: ' + data.hosp_sozinho);
+    } else if (tipo === 'petsitter') {
+      if (data.pet_endereco) extraObs.push('Endereço do serviço: ' + data.pet_endereco);
+      if (data.pet_chave) extraObs.push('Chave: ' + data.pet_chave);
+      if (data.pet_tempoSozinho) extraObs.push('Tempo sozinho: ' + data.pet_tempoSozinho);
+      if (data.pet_areas) extraObs.push('Áreas de acesso: ' + data.pet_areas);
+      if (data.pet_itensLocal) extraObs.push('Local dos itens: ' + data.pet_itensLocal);
+      if (data.pet_contatoProximo) extraObs.push('Contato próximo: ' + data.pet_contatoProximo);
+    }
+    if (clipStr(data.obsHosp, 2000)) extraObs.push(clipStr(data.obsHosp, 2000));
+
+    const cleanPets = (Array.isArray(data.pets) ? data.pets : []).slice(0, 10).map((p) => ({
+      petNome: clipStr(p.petNome || 'Pet', 120) || 'Pet',
+      petEspecie: clipStr(p.petEspecie, 60),
+      petRaca: clipStr(p.petRaca, 80),
+      petSexo: clipStr(p.petSexo, 24),
+      petIdade: clipStr(p.petIdade, 40),
+      petPeso: clipStr(p.petPeso, 40),
+      petPorte: clipStr(p.petPorte, 40),
+      petCastrado: clipStr(p.petCastrado, 24),
+      petPelagem: clipStr(p.petPelagem, 80),
+      necessidades: clipStr(p.necessidades, 120),
+      ansioso: clipStr(p.ansioso, 60),
+      ansiosoObs: clipStr(p.ansiosoObs, 600),
+      ficouLonge: clipStr(p.ficouLonge, 60),
+      ficouLongeObs: clipStr(p.ficouLongeObs, 600),
+      petObs: clipStr(p.petObs, 1500),
+      passeia: clipStr(p.passeia, 60),
+      passeioQtdDia: clipStr(p.passeioQtdDia, 60),
+      passeioDuracao: clipStr(p.passeioDuracao, 60),
+      horaPasseio: clipStr(p.horaPasseio, 24),
+      passeioColeira: clipStr(p.passeioColeira, 60),
+      racaoTipo: clipStr(p.racaoTipo, 160),
+      racaoQtd: clipStr(p.racaoQtd, 60),
+      racaoRef: clipStr(p.racaoRef, 40),
+      horasAlim: clipStr(p.horasAlim, 160),
+      petisco: clipStr(p.petisco, 60),
+      alimentoProib: clipStr(p.alimentoProib, 400),
+      alimentoObs: clipStr(p.alimentoObs, 1000),
+      petAlergia: clipStr(p.petAlergia, 800),
+      petMed: clipStr(p.petMed, 800),
+      vetNome: clipStr(p.vetNome, 120),
+      vetTel: clipStr(p.vetTel, 40),
+      petVacinas: clipStr(p.petVacinas, 80),
+    }));
+
+    const basePayload = {
+      id: uniqueId,
+      num: code,
+      dataCriacao: dateStr,
+      mesAno: clipStr(mesAno, 16),
+      source: 'client_form',
+      _importada: true,
+      categoriaServico: tipo,
+      tipoServico: 'particular',
+      comissaoPetlove: 0,
+      petNome: cleanPets[0]?.petNome || 'Pet',
+      ownerNome: clipStr(data.ownerNome || 'Tutor', 160) || 'Tutor',
+      ownerTel: clipStr(data.ownerTel || '000000', 40) || '000000',
+      ownerEmail: clipStr(data.ownerEmail, 160),
+      ownerEnd: tipo === 'petsitter' && clipStr(data.pet_endereco, 300)
+        ? clipStr(data.pet_endereco, 300)
+        : clipStr(data.ownerEnd, 300),
+      emergNome: clipStr(data.emergNome, 160),
+      emergRel: clipStr(data.emergRel, 80),
+      emergTel: clipStr(data.emergTel, 40),
+      dataEntrada,
+      horaEntrada,
+      dataSaida,
+      horaSaida,
+      petCama: clipStr(data.hosp_cama, 120),
+      numDias: nights,
+      valorDiaria: 0,
+      extraDiaria: 0,
+      total: 0,
+      obsHosp: clipStr(extraObs.join(' | '), 3000),
+      foto: '',
+      itensTrouxe: [],
+      agendarLembrete: false,
+      pagamentoRealizado: false,
+      pagamentoAdiantado: false,
+      valorPago: 0,
+      dataPagamento: '',
+      formaPagamento: '',
+      status: 'active',
+      pets: cleanPets,
+      petsAdicionaisData: cleanPets.slice(1).map((p) => ({
+        nome: p.petNome,
+        especie: p.petEspecie,
+        raca: p.petRaca,
+        sexo: p.petSexo,
+        idade: p.petIdade,
+        peso: p.petPeso,
+        porte: p.petPorte,
+        castrado: p.petCastrado,
+      })),
+    };
+
+    const workerUrl = getTargetWorkerUrl();
+    if (workerUrl) {
+      const res = await fetch(workerUrl + '/api/public/ficha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(basePayload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || ('Erro HTTP ' + res.status + ' no Cloudflare Worker.'));
+      }
+      console.log('✅ Ficha enviada para o Cloudflare Worker D1!');
+      return;
+    }
+
+    const { db, doc, setDoc, serverTimestamp } = await getFirestoreSdk();
+    const fichaPayload = {
+      ...basePayload,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'fichas', String(uniqueId)), fichaPayload);
+    console.log('✅ Ficha enviada para o Firebase Firestore!');
+  } catch (e) {
+    console.error('❌ Falha ao enviar ficha para a nuvem:', e);
+    throw e;
+  }
+}
+
+function encodeB64(str){
+  try{ return btoa(unescape(encodeURIComponent(str))); }
+  catch(e){ return btoa(str); }
+}
+
+var EJS_PUBLIC_KEY   = 'z4lK4ChAHM8G9CuIp';
+var EJS_SERVICE_ID   = 'service_tbjlhje';
+var EJS_TEMPLATE_ID  = 'template_ficha_pet';
+
+function showLoading() {
+    document.getElementById('loadingOverlay').classList.add('show');
+}
+function hideLoading() {
+    document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+var _lastFailedFormData = null;
+var _lastImportString = '';
+
+async function retryCloudUpload() {
+  if (!_lastFailedFormData) return;
+  var btn = document.getElementById('btnRetryCloud');
+  if (btn) { btn.disabled = true; btn.textContent = 'Reenviando…'; }
+  try {
+    await syncDirectToCloud(_lastFailedFormData);
+    var box = document.getElementById('cloudWarnBox');
+    if (box) box.style.display = 'none';
+    var msgEl = document.getElementById('successMsg');
+    if (msgEl) {
+      msgEl.innerHTML = 'Tudo certo! Sua ficha agora entrou direto no Portal do <strong>Lar Casal Pet</strong>! 🐾💛';
+    }
+    showToast('✅ Ficha sincronizada com o Portal!');
+  } catch (err) {
+    showToast('⚠️ Ainda sem resposta do Portal: ' + String((err && err.message) || err));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Tentar enviar ao Portal agora'; }
+  }
+}
+
+function copyLastImportCode() {
+  if (!_lastImportString) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(_lastImportString).then(function() {
+      showToast('✅ Código IMPORT:: copiado!');
+    }).catch(function() {
+      showToast('Copie o código enviado no e-mail.');
+    });
+  }
+}
+
+async function enviarFicha(){
+  if(!validateStep(3)) return;
+  
+  var btn = document.getElementById('btnNext');
+  var icon = document.getElementById('sendIcon');
+  var txt  = document.getElementById('sendTxt');
+  
+  btn.disabled = true;
+  if(txt) txt.textContent = 'Enviando…';
+  
+  showLoading();
+  
+  try {
+      var d = collectData();
+      var emailTxt = buildEmailText(d);
+      _lastFailedFormData = d;
+      _lastImportString = 'IMPORT::' + encodeB64(JSON.stringify(d));
+
+      // 1. Envia para o banco Firebase/Worker (com 2 tentativas)
+      var cloudErr = '';
+      for (var tent = 0; tent < 2; tent++) {
+        try { await syncDirectToCloud(d); cloudErr = ''; break; }
+        catch(e) {
+          cloudErr = String((e && e.message) || e);
+          console.warn("Nuvem falhou (tentativa "+(tent+1)+")", e);
+          if (tent === 0) await new Promise(function(r){ setTimeout(r, 700); });
+        }
+      }
+      if (cloudErr) {
+        emailTxt += '\n\n⚠️ NÃO CHEGOU AUTOMATICAMENTE NO SISTEMA ('+cloudErr+'). Copie a linha abaixo e cole em Importar:\n' + _lastImportString;
+      }
+
+      // 2. Envia cópia por e-mail
+      var emailOk = false;
+      var ejsConfigured = Boolean(EJS_PUBLIC_KEY && EJS_SERVICE_ID && EJS_TEMPLATE_ID);
+      if(ejsConfigured && typeof emailjs !== 'undefined'){
+        try{
+          emailjs.init({ publicKey: EJS_PUBLIC_KEY });
+          var assuntoEmail = '🐾 Lar Casal Pet — Ficha ('+d.servicoTipo+') — '+d.pets.map(p=>p.petNome).join(', ');
+
+          await emailjs.send(EJS_SERVICE_ID, EJS_TEMPLATE_ID, {
+            para_email:'guga12384@gmail.com', to_email:'guga12384@gmail.com',
+            assunto:assuntoEmail, subject:assuntoEmail,
+            from_name:d.ownerNome, nome_tutor:d.ownerNome, tutor_nome:d.ownerNome,
+            tutor_tel:d.ownerTel, reply_to:d.ownerEmail||'guga12384@gmail.com',
+            pet_nome:d.pets.map(p=>p.petNome).join(', '),
+            emerg_nome:d.emergNome, emerg_tel:d.emergTel,
+            tipo_servico: d.servicoTipo,
+            ficha_completa:emailTxt, mensagem:emailTxt, message:emailTxt
+          }, { publicKey: EJS_PUBLIC_KEY });
+          emailOk = true;
+        } catch(e){ console.warn('EmailJS falhou, tentando FormSubmit…', e); }
+      }
+
+      if (!emailOk) {
+        try{
+          var fd = new FormData();
+          fd.append('_to','guga12384@gmail.com');
+          fd.append('_subject','🐾 Lar Casal Pet — Ficha ('+d.servicoTipo+') — '+d.pets.map(p=>p.petNome).join(', '));
+          fd.append('_template','box');
+          fd.append('_captcha','false');
+          fd.append('_next','about:blank');
+          fd.append('Servico', d.servicoTipo);
+          fd.append('Pets', d.pets.map(p=>p.petNome).join(', '));
+          fd.append('Tutor', d.ownerNome);
+          fd.append('Ficha_Completa', emailTxt.substring(0, 4000));
+          fd.append('Codigo_Importacao', _lastImportString);
+
+          var res = await fetch('https://formsubmit.co/ajax/guga12384@gmail.com',{
+            method:'POST', body:fd,
+            headers:{'Accept':'application/json'}
+          });
+          var json = await res.json().catch(function(){return {};});
+          if(json.success === 'true' || json.success === true || res.ok){
+            emailOk = true;
+          }
+        } catch(e){
+          console.warn('FormSubmit também falhou.', e);
+        }
+      }
+
+      if (!cloudErr || emailOk) {
+        localStorage.removeItem('larcasalpet_backup_ficha');
+        hideLoading();
+        showSuccess(d.pets.map(p=>p.petNome).join(', '), cloudErr);
+        return;
+      }
+      throw new Error(cloudErr || 'Sem conexão com Firebase e e-mail.');
+      
+  } catch (error) {
+      hideLoading();
+      showToast('⚠️ Falha ao enviar (' + String((error && error.message) || error) + '). Dados salvos localmente.');
+      
+      // Restaura o botão
+      btn.disabled = false;
+      if(icon) icon.outerHTML = '<span id="sendIcon">✉️</span>';
+      if(txt)  txt.textContent = 'Enviar Ficha';
+  }
+}
+
+function showSuccess(petsNames, cloudErr){
+  localStorage.removeItem('larcasalpet_backup_ficha');
+  document.getElementById('formArea').style.display='none';
+  document.getElementById('navArea').style.display='none';
+  var warnBox = document.getElementById('cloudWarnBox');
+  var warnDetail = document.getElementById('cloudWarnDetail');
+  var iconEl = document.getElementById('successIcon');
+  var titleEl = document.getElementById('successTitle');
+  if (cloudErr && warnBox) {
+    warnBox.style.display = 'block';
+    if (warnDetail) warnDetail.textContent = 'Motivo técnico: ' + cloudErr;
+    if (iconEl) iconEl.textContent = '✉️';
+    if (titleEl) titleEl.textContent = 'Cópia enviada por e-mail!';
+  } else if (warnBox) {
+    warnBox.style.display = 'none';
+    if (iconEl) iconEl.textContent = '🎉';
+    if (titleEl) titleEl.textContent = 'Ficha enviada!';
+  }
+  document.getElementById('successScreen').classList.add('show');
+  try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){window.scrollTo(0,0);}
+}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},4000);
+}
+
+function initForm(){
+  showStep(0);
+  updateProgress();
+}
+</script>
+</body>
+</html>

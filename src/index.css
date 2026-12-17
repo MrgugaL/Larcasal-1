@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-cream: #F8F3ED;
+  --color-espresso: #3D2618;
+  --color-espresso-soft: #5D4037;
+  --color-espresso-tint: #EFEBE9;
+  --color-terracotta: #D36F44;
+  --color-terracotta-soft: #F4DFD5;
+  --color-sand: #E6DFD5;
+  --color-muted: #7A6052;
+  --color-gold: #C9963B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-espresso);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3.font-display, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .boutique-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E6DFD5;
+    border-radius: 1rem;
+    box-shadow: 0 4px 16px rgba(61, 38, 24, 0.06);
+  }
+
+  .boutique-hero {
+    background: linear-gradient(135deg, #3D2618 0%, #5D4037 100%);
+    box-shadow: 0 8px 28px rgba(61, 38, 24, 0.16);
+  }
+
+  .boutique-cfg-header {
+    background: linear-gradient(180deg, #F8F3ED 0%, #FFFFFF 100%);
+    border-bottom: 1px solid #E6DFD5;
+  }
+
+  .boutique-valores {
+    background: #F4DFD5;
+    border: 1.5px solid #D36F44;
+    border-radius: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

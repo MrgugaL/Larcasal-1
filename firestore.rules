@@ -1,0 +1,433 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // GLOBAL PRIMITIVES & ROLE HELPERS
+    // =========================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedEmail() && request.auth.token.email.lower() == 'guga12384@gmail.com';
+    }
+
+    function isStaff() {
+      return isOwnerAdmin() || (
+        isVerifiedEmail()
+        && exists(/databases/$(database)/documents/settings/staff)
+        && get(/databases/$(database)/documents/settings/staff).data.emails is list
+        && (
+          request.auth.token.email in get(/databases/$(database)/documents/settings/staff).data.emails
+          || request.auth.token.email.lower() in get(/databases/$(database)/documents/settings/staff).data.emails
+        )
+      );
+    }
+
+    function isSafePhotoUrl(val) {
+      return val is string && val.size() <= 500 && (val.size() == 0 || val.matches('^https://.*'));
+    }
+
+    function isRecentServerTimestamp(ts) {
+      return ts is timestamp
+        && ts >= request.time - duration.value(5, 'm')
+        && ts <= request.time + duration.value(5, 'm');
+    }
+
+    function isValidPaymentsList(list) {
+      return list is list
+        && list.size() <= 20
+        && (list.size() == 0 || (
+          list[0] is map
+          && list[0].keys().hasAll(['valor', 'forma', 'data'])
+          && list[0].keys().hasOnly(['id', 'valor', 'forma', 'data', 'pagador', 'obs'])
+          && list[0].valor is number && list[0].valor >= 0 && list[0].valor <= 10000000
+          && list[0].forma is string && list[0].forma.size() <= 60
+          && list[0].data is string && list[0].data.size() <= 24
+          && (!('id' in list[0]) || (list[0].id is string && list[0].id.size() <= 64))
+          && (!('pagador' in list[0]) || (list[0].pagador is string && list[0].pagador.size() <= 120))
+          && (!('obs' in list[0]) || (list[0].obs is string && list[0].obs.size() <= 200))
+        ));
+    }
+
+    // =========================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================
+    function isValidFicha(data) {
+      return data.keys().hasAll([
+        'id', 'num', 'dataCriacao', 'mesAno', 'source', '_importada',
+        'categoriaServico', 'tipoServico', 'comissaoPetlove', 'petNome',
+        'ownerNome', 'ownerTel', 'dataEntrada', 'dataSaida', 'numDias',
+        'valorDiaria', 'total', 'pagamentoRealizado', 'pagamentoAdiantado',
+        'valorPago', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'num', 'dataCriacao', 'mesAno', 'source', '_importada',
+        '_isService', '_serviceId', 'categoriaServico', 'tipoServico', 'comissaoPetlove',
+        'petNome', 'ownerNome', 'ownerTel', 'ownerEmail', 'ownerEnd',
+        'emergNome', 'emergRel', 'emergTel', 'emergTel2',
+        'dataEntrada', 'horaEntrada', 'dataSaida', 'horaSaida', 'petCama',
+        'numDias', 'valorDiaria', 'extraDiaria', 'total', 'obsHosp', 'foto',
+        'itensTrouxe', 'agendarLembrete', 'pagamentoRealizado', 'pagamentoAdiantado',
+        'valorPago', 'dataPagamento', 'formaPagamento', 'pagamentos', 'status', 'autoCheckin',
+        'dataCancelamento', 'dataCheckout', 'pets', 'petsAdicionaisData',
+        'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'
+      ])
+      && data.id is number && data.id >= 1
+      && data.num is string && data.num.size() <= 24
+      && data.dataCriacao is string && data.dataCriacao.size() <= 32
+      && data.mesAno is string && data.mesAno.size() <= 16
+      && data.source in ['portal', 'client_form']
+      && data._importada is bool
+      && (!('_isService' in data) || data._isService is bool)
+      && (!('_serviceId' in data) || data._serviceId is number)
+      && data.categoriaServico in ['hospedagem', 'creche', 'petsitter']
+      && data.tipoServico is string && data.tipoServico.size() <= 32
+      && data.comissaoPetlove is number && data.comissaoPetlove >= 0 && data.comissaoPetlove <= 100
+      && data.petNome is string && data.petNome.size() <= 120
+      && data.ownerNome is string && data.ownerNome.size() <= 160
+      && data.ownerTel is string && data.ownerTel.size() <= 40
+      && (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 160))
+      && (!('ownerEnd' in data) || (data.ownerEnd is string && data.ownerEnd.size() <= 300))
+      && (!('emergNome' in data) || (data.emergNome is string && data.emergNome.size() <= 160))
+      && (!('emergRel' in data) || (data.emergRel is string && data.emergRel.size() <= 80))
+      && (!('emergTel' in data) || (data.emergTel is string && data.emergTel.size() <= 40))
+      && (!('emergTel2' in data) || (data.emergTel2 is string && data.emergTel2.size() <= 40))
+      && data.dataEntrada is string && data.dataEntrada.size() <= 24
+      && (!('horaEntrada' in data) || (data.horaEntrada is string && data.horaEntrada.size() <= 24))
+      && data.dataSaida is string && data.dataSaida.size() <= 24
+      && (!('horaSaida' in data) || (data.horaSaida is string && data.horaSaida.size() <= 24))
+      && (!('petCama' in data) || (data.petCama is string && data.petCama.size() <= 120))
+      && data.numDias is number && data.numDias >= 0 && data.numDias <= 3660
+      && data.valorDiaria is number && data.valorDiaria >= 0 && data.valorDiaria <= 100000
+      && (!('extraDiaria' in data) || (data.extraDiaria is number && data.extraDiaria >= 0 && data.extraDiaria <= 100000))
+      && data.total is number && data.total >= 0 && data.total <= 10000000
+      && (!('obsHosp' in data) || (data.obsHosp is string && data.obsHosp.size() <= 3000))
+      && (!('foto' in data) || isSafePhotoUrl(data.foto))
+      && (!('agendarLembrete' in data) || data.agendarLembrete is bool)
+      && data.pagamentoRealizado is bool
+      && data.pagamentoAdiantado is bool
+      && data.valorPago is number && data.valorPago >= 0 && data.valorPago <= 10000000
+      && (!('dataPagamento' in data) || (data.dataPagamento is string && data.dataPagamento.size() <= 24))
+      && (!('formaPagamento' in data) || (data.formaPagamento is string && data.formaPagamento.size() <= 60))
+      && (!('pagamentos' in data) || isValidPaymentsList(data.pagamentos))
+      && data.status in ['active', 'hospedado', 'completed', 'cancelled']
+      && (!('autoCheckin' in data) || data.autoCheckin is bool)
+      && (!('dataCancelamento' in data) || (data.dataCancelamento is string && data.dataCancelamento.size() <= 32))
+      && (!('dataCheckout' in data) || (data.dataCheckout is string && data.dataCheckout.size() <= 32))
+      && (!('createdByUid' in data) || (data.createdByUid is string && data.createdByUid.size() <= 128))
+      && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('itensTrouxe' in data) || (
+        data.itensTrouxe is list
+        && data.itensTrouxe.size() <= 40
+        && (data.itensTrouxe.size() == 0 || (data.itensTrouxe[0] is string && data.itensTrouxe[0].size() <= 160))
+      ))
+      && (!('pets' in data) || (
+        data.pets is list
+        && data.pets.size() <= 10
+        && (data.pets.size() == 0 || (
+          data.pets[0] is map
+          && 'petNome' in data.pets[0]
+          && data.pets[0].petNome is string
+          && data.pets[0].petNome.size() <= 120
+        ))
+      ))
+      && (!('petsAdicionaisData' in data) || (
+        data.petsAdicionaisData is list
+        && data.petsAdicionaisData.size() <= 10
+        && (data.petsAdicionaisData.size() == 0 || (
+          data.petsAdicionaisData[0] is map
+          && 'nome' in data.petsAdicionaisData[0]
+          && data.petsAdicionaisData[0].nome is string
+          && data.petsAdicionaisData[0].nome.size() <= 120
+        ))
+      ));
+    }
+
+    function isClientSubmissionOnly(data) {
+      return data.source == 'client_form'
+        && data._importada == true
+        && data.status == 'active'
+        && data.pagamentoRealizado == false
+        && data.pagamentoAdiantado == false
+        && data.valorPago == 0
+        && data.valorDiaria == 0
+        && data.total == 0
+        && data.comissaoPetlove == 0
+        && (!('pagamentos' in data) || data.pagamentos.size() == 0)
+        && data.petNome.size() >= 1
+        && data.ownerNome.size() >= 1
+        && data.ownerTel.size() >= 6
+        && data.dataEntrada.size() >= 8
+        && data.dataSaida.size() >= 8
+        && 'pets' in data && data.pets is list && data.pets.size() >= 1 && data.pets.size() <= 10
+        && !('createdByUid' in data)
+        && !('updatedByUid' in data);
+    }
+
+    function isValidServico(data) {
+      return data.keys().hasAll([
+        'id', 'tipo', 'petNome', 'dataInicio', 'valor',
+        'pagamentoRealizado', 'pagamentoAdiantado', 'valorPago',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'tipo', 'petNome', 'dataInicio', 'dataFim', 'horaInicio', 'horaFim',
+        'endereco', 'valor', 'contato', 'obs', 'foto', 'agendarLembrete',
+        'pagamentoRealizado', 'pagamentoAdiantado', 'valorPago',
+        'dataPagamento', 'formaPagamento', 'pagamentos', 'updatedByUid', 'createdAt', 'updatedAt'
+      ])
+      && data.id is number && data.id >= 1
+      && data.tipo in ['hospedagem', 'creche', 'petsitter']
+      && data.petNome is string && data.petNome.size() <= 120
+      && data.dataInicio is string && data.dataInicio.size() <= 24
+      && (!('dataFim' in data) || (data.dataFim is string && data.dataFim.size() <= 24))
+      && (!('horaInicio' in data) || (data.horaInicio is string && data.horaInicio.size() <= 24))
+      && (!('horaFim' in data) || (data.horaFim is string && data.horaFim.size() <= 24))
+      && (!('endereco' in data) || (data.endereco is string && data.endereco.size() <= 300))
+      && data.valor is number && data.valor >= 0 && data.valor <= 1000000
+      && (!('contato' in data) || (data.contato is string && data.contato.size() <= 80))
+      && (!('obs' in data) || (data.obs is string && data.obs.size() <= 2000))
+      && (!('foto' in data) || isSafePhotoUrl(data.foto))
+      && (!('agendarLembrete' in data) || data.agendarLembrete is bool)
+      && data.pagamentoRealizado is bool
+      && data.pagamentoAdiantado is bool
+      && data.valorPago is number && data.valorPago >= 0 && data.valorPago <= 1000000
+      && (!('dataPagamento' in data) || (data.dataPagamento is string && data.dataPagamento.size() <= 24))
+      && (!('formaPagamento' in data) || (data.formaPagamento is string && data.formaPagamento.size() <= 60))
+      && (!('pagamentos' in data) || isValidPaymentsList(data.pagamentos))
+      && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidClientObs(data) {
+      return data.keys().hasAll(['clientKey', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['clientKey', 'note', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.clientKey is string && data.clientKey.size() >= 1 && data.clientKey.size() <= 300
+        && data.note is string && data.note.size() <= 3000
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['id', 'priority', 'texto', 'feito', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'priority', 'texto', 'feito', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.id is number && data.id >= 1
+        && data.priority in ['alta', 'media', 'baixa']
+        && data.texto is string && data.texto.size() >= 1 && data.texto.size() <= 300
+        && data.feito is bool
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+        'defaultDiaria', 'defaultPetloveTaxa', 'defaultTipoServico',
+        'lockEnabled', 'passcodeHash', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'defaultDiaria', 'defaultPetloveTaxa', 'defaultTipoServico',
+        'lockEnabled', 'passcodeHash', 'updatedByUid', 'createdAt', 'updatedAt'
+      ])
+      && data.defaultDiaria is number && data.defaultDiaria >= 0 && data.defaultDiaria <= 100000
+      && data.defaultPetloveTaxa is number && data.defaultPetloveTaxa >= 0 && data.defaultPetloveTaxa <= 100
+      && data.defaultTipoServico in ['particular', 'petlove']
+      && data.lockEnabled is bool
+      && data.passcodeHash is string && data.passcodeHash.size() <= 128
+      && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffSettings(data) {
+      return data.keys().hasAll(['emails', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['emails', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.emails is list
+        && data.emails.size() <= 10
+        && (data.emails.size() == 0 || (data.emails[0] is string && data.emails[0].size() <= 160))
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // COLLECTIONS (Evaluation order: Auth -> Static Schema -> DB Role)
+    // =========================================================
+    match /test/connection {
+      allow get: if isStaff();
+    }
+
+    match /fichas/{fichaId} {
+      allow get: if isValidId(fichaId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(fichaId)
+        && isValidFicha(incoming())
+        && isRecentServerTimestamp(incoming().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (
+          (isVerifiedEmail()
+            && (!('createdByUid' in incoming()) || incoming().createdByUid == request.auth.uid)
+            && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+            && isStaff())
+          || isClientSubmissionOnly(incoming())
+        );
+      allow update: if isVerifiedEmail()
+        && isValidId(fichaId)
+        && isValidFicha(incoming())
+        && (
+          isOwnerAdmin()
+          || (
+            (!('id' in existing()) || !(existing().id is number) || existing().id < 1 || incoming().id == existing().id)
+            && (!('createdByUid' in existing()) || !(existing().createdByUid is string) || !('createdByUid' in incoming()) || incoming().createdByUid == existing().createdByUid)
+            && isStaff()
+          )
+        )
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? isRecentServerTimestamp(incoming().createdAt)
+          : incoming().createdAt == existing().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid);
+      allow delete: if isValidId(fichaId) && isStaff();
+    }
+
+    match /servicos/{servicoId} {
+      allow get: if isValidId(servicoId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isVerifiedEmail()
+        && isValidId(servicoId)
+        && isValidServico(incoming())
+        && isRecentServerTimestamp(incoming().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+        && isStaff();
+      allow update: if isVerifiedEmail()
+        && isValidId(servicoId)
+        && isValidServico(incoming())
+        && (
+          isOwnerAdmin()
+          || (
+            (!('id' in existing()) || !(existing().id is number) || existing().id < 1 || incoming().id == existing().id)
+            && isStaff()
+          )
+        )
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? isRecentServerTimestamp(incoming().createdAt)
+          : incoming().createdAt == existing().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid);
+      allow delete: if isValidId(servicoId) && isStaff();
+    }
+
+    match /clientesObs/{clientDocId} {
+      allow get: if isValidId(clientDocId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isVerifiedEmail()
+        && isValidId(clientDocId)
+        && isValidClientObs(incoming())
+        && isRecentServerTimestamp(incoming().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+        && isStaff();
+      allow update: if isVerifiedEmail()
+        && isValidId(clientDocId)
+        && isValidClientObs(incoming())
+        && (!('clientKey' in existing()) || incoming().clientKey == existing().clientKey || isOwnerAdmin())
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? isRecentServerTimestamp(incoming().createdAt)
+          : incoming().createdAt == existing().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+        && isStaff();
+      allow delete: if isValidId(clientDocId) && isStaff();
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isVerifiedEmail()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && isRecentServerTimestamp(incoming().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+        && isStaff();
+      allow update: if isVerifiedEmail()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && (
+          isOwnerAdmin()
+          || (
+            (!('id' in existing()) || !(existing().id is number) || existing().id < 1 || incoming().id == existing().id)
+            && isStaff()
+          )
+        )
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? isRecentServerTimestamp(incoming().createdAt)
+          : incoming().createdAt == existing().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid);
+      allow delete: if isValidId(taskId) && isStaff();
+    }
+
+    match /settings/app {
+      allow get: if isStaff();
+      allow create: if isVerifiedEmail()
+        && isValidAppSettings(incoming())
+        && isRecentServerTimestamp(incoming().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+        && isStaff();
+      allow update: if isVerifiedEmail()
+        && isValidAppSettings(incoming())
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? isRecentServerTimestamp(incoming().createdAt)
+          : incoming().createdAt == existing().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid)
+        && isStaff();
+    }
+
+    match /settings/staff {
+      allow get: if isStaff();
+      allow create: if isOwnerAdmin()
+        && isValidStaffSettings(incoming())
+        && isRecentServerTimestamp(incoming().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid);
+      allow update: if isOwnerAdmin()
+        && isValidStaffSettings(incoming())
+        && ((!('createdAt' in existing()) || !(existing().createdAt is timestamp))
+          ? isRecentServerTimestamp(incoming().createdAt)
+          : incoming().createdAt == existing().createdAt)
+        && isRecentServerTimestamp(incoming().updatedAt)
+        && (!('updatedByUid' in incoming()) || incoming().updatedByUid == request.auth.uid);
+      allow delete: if isOwnerAdmin();
+    }
+  }
+}

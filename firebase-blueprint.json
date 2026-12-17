@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "Ficha": {
+      "title": "Ficha",
+      "description": "Reserva ou ficha completa de hospedagem, creche ou petsitter no Lar Casal Pet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number", "description": "Identificador numérico único da ficha." },
+        "num": { "type": "string", "maxLength": 24, "description": "Número sequencial ou código WEB da ficha." },
+        "dataCriacao": { "type": "string", "maxLength": 32 },
+        "mesAno": { "type": "string", "maxLength": 16, "pattern": "^(\\d{2}/\\d{4})?$" },
+        "source": { "type": "string", "enum": ["portal", "client_form"], "maxLength": 24 },
+        "_importada": { "type": "boolean" },
+        "_isService": { "type": "boolean" },
+        "_serviceId": { "type": "number" },
+        "categoriaServico": { "type": "string", "enum": ["hospedagem", "creche", "petsitter"], "maxLength": 24 },
+        "tipoServico": { "type": "string", "maxLength": 32 },
+        "comissaoPetlove": { "type": "number" },
+        "petNome": { "type": "string", "maxLength": 120 },
+        "ownerNome": { "type": "string", "maxLength": 160 },
+        "ownerTel": { "type": "string", "maxLength": 40 },
+        "ownerEmail": { "type": "string", "maxLength": 160 },
+        "ownerEnd": { "type": "string", "maxLength": 300 },
+        "emergNome": { "type": "string", "maxLength": 160 },
+        "emergRel": { "type": "string", "maxLength": 80 },
+        "emergTel": { "type": "string", "maxLength": 40 },
+        "emergTel2": { "type": "string", "maxLength": 40 },
+        "dataEntrada": { "type": "string", "maxLength": 24 },
+        "horaEntrada": { "type": "string", "maxLength": 24 },
+        "dataSaida": { "type": "string", "maxLength": 24 },
+        "horaSaida": { "type": "string", "maxLength": 24 },
+        "petCama": { "type": "string", "maxLength": 120 },
+        "numDias": { "type": "number" },
+        "valorDiaria": { "type": "number" },
+        "extraDiaria": { "type": "number" },
+        "total": { "type": "number" },
+        "obsHosp": { "type": "string", "maxLength": 3000 },
+        "foto": { "type": "string", "maxLength": 500 },
+        "itensTrouxe": { "type": "array", "description": "Lista limitada (máx. 40 itens) de pertences do pet." },
+        "agendarLembrete": { "type": "boolean" },
+        "pagamentoRealizado": { "type": "boolean" },
+        "pagamentoAdiantado": { "type": "boolean" },
+        "valorPago": { "type": "number" },
+        "dataPagamento": { "type": "string", "maxLength": 24 },
+        "formaPagamento": { "type": "string", "maxLength": 60 },
+        "pagamentos": { "type": "array", "description": "Lista limitada (máx. 20 parcelas/pagamentos) com valor, forma, data e pagador." },
+        "status": { "type": "string", "enum": ["active", "hospedado", "completed", "cancelled"], "maxLength": 24 },
+        "autoCheckin": { "type": "boolean" },
+        "dataCancelamento": { "type": "string", "maxLength": 32 },
+        "dataCheckout": { "type": "string", "maxLength": 32 },
+        "pets": { "type": "array", "description": "Lista limitada (máx. 10 pets) com perfil, comportamento, alimentação e saúde." },
+        "petsAdicionaisData": { "type": "array", "description": "Lista limitada (máx. 10 pets adicionais)." },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "num",
+        "dataCriacao",
+        "mesAno",
+        "source",
+        "_importada",
+        "categoriaServico",
+        "tipoServico",
+        "comissaoPetlove",
+        "petNome",
+        "ownerNome",
+        "ownerTel",
+        "dataEntrada",
+        "dataSaida",
+        "numDias",
+        "valorDiaria",
+        "total",
+        "pagamentoRealizado",
+        "pagamentoAdiantado",
+        "valorPago",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Servico": {
+      "title": "Servico",
+      "description": "Serviço avulso de creche ou petsitter registrado na agenda.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "tipo": { "type": "string", "enum": ["hospedagem", "creche", "petsitter"], "maxLength": 24 },
+        "petNome": { "type": "string", "maxLength": 120 },
+        "dataInicio": { "type": "string", "maxLength": 24 },
+        "dataFim": { "type": "string", "maxLength": 24 },
+        "horaInicio": { "type": "string", "maxLength": 24 },
+        "horaFim": { "type": "string", "maxLength": 24 },
+        "endereco": { "type": "string", "maxLength": 300 },
+        "valor": { "type": "number" },
+        "contato": { "type": "string", "maxLength": 80 },
+        "obs": { "type": "string", "maxLength": 2000 },
+        "foto": { "type": "string", "maxLength": 500 },
+        "agendarLembrete": { "type": "boolean" },
+        "pagamentoRealizado": { "type": "boolean" },
+        "pagamentoAdiantado": { "type": "boolean" },
+        "valorPago": { "type": "number" },
+        "dataPagamento": { "type": "string", "maxLength": 24 },
+        "formaPagamento": { "type": "string", "maxLength": 60 },
+        "pagamentos": { "type": "array", "description": "Lista limitada (máx. 20 parcelas/pagamentos) com valor, forma, data e pagador." },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "tipo",
+        "petNome",
+        "dataInicio",
+        "valor",
+        "pagamentoRealizado",
+        "pagamentoAdiantado",
+        "valorPago",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientObservation": {
+      "title": "ClientObservation",
+      "description": "Anotação interna por cliente/tutor.",
+      "type": "object",
+      "properties": {
+        "clientKey": { "type": "string", "maxLength": 300 },
+        "note": { "type": "string", "maxLength": 3000 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientKey", "note", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Item da lista operacional de compras e tarefas do Lar Casal Pet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "priority": { "type": "string", "enum": ["alta", "media", "baixa"], "maxLength": 16 },
+        "texto": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "feito": { "type": "boolean" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "priority", "texto", "feito", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Configurações operacionais padrão do portal.",
+      "type": "object",
+      "properties": {
+        "defaultDiaria": { "type": "number" },
+        "defaultPetloveTaxa": { "type": "number" },
+        "defaultTipoServico": { "type": "string", "enum": ["particular", "petlove"], "maxLength": 24 },
+        "lockEnabled": { "type": "boolean" },
+        "passcodeHash": { "type": "string", "maxLength": 128 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["defaultDiaria", "defaultPetloveTaxa", "defaultTipoServico", "lockEnabled", "passcodeHash", "createdAt", "updatedAt"]
+    },
+    "StaffAccess": {
+      "title": "StaffAccess",
+      "description": "Lista limitada (máx. 10 e-mails Google verificados) autorizados a operar o portal.",
+      "type": "object",
+      "properties": {
+        "emails": { "type": "array", "description": "Lista de e-mails autorizados (máx. 10)." },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["emails", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/fichas/{fichaId}": {
+      "schema": { "$ref": "#/entities/Ficha" },
+      "description": "Fichas de clientes e hospedagens; clientes podem apenas criar novas fichas validadas e somente equipe autorizada lê/edita/exclui."
+    },
+    "/servicos/{servicoId}": {
+      "schema": { "$ref": "#/entities/Servico" },
+      "description": "Serviços avulsos de creche/petsitter gerenciados pela equipe."
+    },
+    "/clientesObs/{clientDocId}": {
+      "schema": { "$ref": "#/entities/ClientObservation" },
+      "description": "Observações internas sobre tutores e pets."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Itens do checklist operacional por prioridade."
+    },
+    "/settings/app": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Parâmetros financeiros e de bloqueio do portal."
+    },
+    "/settings/staff": {
+      "schema": { "$ref": "#/entities/StaffAccess" },
+      "description": "E-mails Google autorizados para acesso ao portal (gerenciados pelo administrador)."
+    }
+  }
+}
